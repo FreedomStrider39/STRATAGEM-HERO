@@ -36,7 +36,7 @@ const IlluminateText = () => {
   return <span className="font-serif tracking-[0.2em] text-purple-400 opacity-80">{glyphs}</span>;
 };
 
-const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard }: { direction: Direction, completed: boolean, isDisrupted?: boolean, isTrumpCard?: boolean }) => {
+const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard, compact }: { direction: Direction, completed: boolean, isDisrupted?: boolean, isTrumpCard?: boolean, compact?: boolean }) => {
   const rotation = {
     U: "rotate-0",
     D: "rotate-180",
@@ -54,7 +54,8 @@ const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard }: { direc
       } : {}}
       transition={{ repeat: Infinity, duration: 0.15 }}
       className={cn(
-        "transition-all duration-75 w-10 h-10 md:w-16 md:h-16 flex items-center justify-center flex-shrink-0",
+        "transition-all duration-75 flex items-center justify-center flex-shrink-0",
+        compact ? "w-7 h-7 md:w-12 md:h-12" : "w-10 h-10 md:w-16 md:h-16",
         completed ? "text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)]" : "text-[#222222]",
         isDisrupted && !completed && "text-purple-400/70",
         isTrumpCard && !completed && "text-red-500/70"
@@ -168,6 +169,7 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
               completed={idx < currentIndex}
               isDisrupted={isDisrupted}
               isTrumpCard={isTrumpCard}
+              compact={activeSequence.length > 7}
             />
           ))}
         </div>
