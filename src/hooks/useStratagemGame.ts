@@ -10,14 +10,14 @@ const TIME_REWARD_FALLOFF = 0.04;
 const TIME_REWARD_FLOOR = 0.6;
 const DRAIN_BASE = 0.1;
 const DRAIN_PER_LEVEL = 0.018;
-const POINTS_PER_ARROW = 25;
+const POINTS_PER_ARROW = 20;
 const SPEED_BONUS_WINDOW_MS = 3000;
-const SPEED_BONUS_DIVISOR = 15;
+const SPEED_BONUS_DIVISOR = 18;
 const ERROR_PENALTY = 25;
 const MAX_COMBO_MULTIPLIER = 2.5;
-const LEVEL_BONUS = 150;
-const PERFECT_BONUS = 1000;
-const TRUMP_CARD_POINTS = 2500;
+const LEVEL_BONUS = 120;
+const PERFECT_BONUS = 800;
+const TRUMP_CARD_POINTS = 2000;
 const DISRUPTOR_REFRESH_MS = 2500;
 const TRUMP_CARD_COOLDOWN = 5; 
 const STRUGGLE_THRESHOLD = 3; 
@@ -86,9 +86,9 @@ export const useStratagemGame = () => {
   };
 
   const getRoundSize = (lvl: number) => {
-    // Grows with the level, then plateaus: past 9 stratagems a single round is
-    // already a marathon, and difficulty keeps ramping through the timer drain.
-    return Math.min(3 + lvl, 9);
+    // Grows forever, but on a square-root curve: 4 at round 1, 6 at round 3,
+    // 9 at round 10, ~11 by round 20. Fast early, gently later, no hard cap.
+    return 3 + Math.floor(1.9 * Math.sqrt(lvl));
   };
 
   const generateRound = (size: number) => {
