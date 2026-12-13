@@ -3,7 +3,7 @@
 import React from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
-import { Shield, FileText, LogIn, Volume2, VolumeX } from "lucide-react";
+import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 
@@ -111,6 +111,14 @@ const Welcome = () => {
             >
               100% free · donations welcome
             </Link>
+            <a
+              href="https://ko-fi.com/sierraecho_"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-[7px] md:text-[10px] text-white/30 hover:text-yellow-400 font-black tracking-widest uppercase transition-colors"
+            >
+              <Coffee size={10} className="md:w-3 md:h-3" /> Buy me a coffee
+            </a>
           </motion.div>
         </motion.div>
       </div>

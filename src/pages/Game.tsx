@@ -7,7 +7,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -295,6 +295,15 @@ const Game = () => {
                         {musicOn ? <Volume2 size={12} className="md:w-5 md:h-5" /> : <VolumeX size={12} className="md:w-5 md:h-5" />}
                         {musicBlocked ? "Enable Audio" : musicOn ? "Audio" : "Muted"}
                       </button>
+                      <a
+                        href="https://ko-fi.com/sierraecho_"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Buy me a coffee"
+                        className="text-[10px] md:text-sm font-bold text-white/30 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
+                      >
+                        <Coffee size={12} className="md:w-5 md:h-5" /> Support
+                      </a>
                       <button 
                         onClick={() => signOut().then(() => navigate("/"))}
                         className="text-[10px] md:text-sm font-bold text-red-500/60 hover:text-red-500 flex items-center gap-1 transition-colors uppercase"
