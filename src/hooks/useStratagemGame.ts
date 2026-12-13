@@ -21,38 +21,6 @@ const TRUMP_CARD_POINTS = 2000;
 const DISRUPTOR_REFRESH_MS = 2500;
 const TRUMP_CARD_COOLDOWN = 5; 
 const STRUGGLE_THRESHOLD = 3; 
-const MEMORY_FIRST_ROUND = 1;
-const MEMORY_COOLDOWN = 2;
-const MEMORY_CHANCE = 0.3;
-const MEMORY_REVEAL_MS = 900;
-
-/** Deterministic RNG so the daily challenge deals the same string to everyone. */
-const mulberry32 = (seed: number) => {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
-export interface GameModeOptions {
-  /** Fixed seed: the same seed always deals the same string / rounds. */
-  seed?: number;
-  /** Starting / maximum clock in seconds. */
-  timer?: number;
-  /** Multiplier on the timer drain (>1 is harder). */
-  drainMultiplier?: number;
-  /** Multiplier on the time gained per correct input. */
-  timeRewardMultiplier?: number;
-  /** Chance per round that the arrows vanish once you start typing. */
-  memoryChance?: number;
-  /** Allow the 500kg "trump card" mercy. */
-  allowTrumpCard?: boolean;
-  /** Pure random arrows instead of stratagem codes. */
-  timeAttack?: boolean;
-}
 
 export interface GameStats {
   roundBonus: number;
@@ -63,7 +31,7 @@ export interface GameStats {
   mistakes: number;
 }
 
-export const useStratagemGame = (mode: GameModeOptions = {}) => {
+export const useStratagemGame = () => {
   const [gameState, setGameState] = useState<"idle" | "playing" | "break" | "gameover" | "strike">("idle");
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
@@ -83,11 +51,6 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
   const [showDisruptorDestroyed, setShowDisruptorDestroyed] = useState(false);
   const [activeSequence, setActiveSequence] = useState<Direction[]>([]);
 
-  // "Terminal recall" event: the code is visible until the first keypress,
-  // then the arrows vanish and you have to finish it from memory.
-  const [isMemoryRound, setIsMemoryRound] = useState(false);
-  const [memoryLocked, setMemoryLocked] = useState(false);
-  
   const [missionQueue, setMissionQueue] = useState<Stratagem[]>([]);
   const [currentQueueIndex, setCurrentQueueIndex] = useState(0);
   const [isTrumpCard, setIsTrumpCard] = useState(false);
@@ -107,26 +70,15 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const breakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const disruptorIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const memoryRevealRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stratagemStartTimeRef = useRef<number>(0);
   const lastDisruptedRoundRef = useRef<number>(0);
-  const lastMemoryRoundRef = useRef<number>(0);
   const lastTrumpCardRoundRef = useRef<number>(-10);
-  const rngRef = useRef<() => number>(Math.random);
-
-  const optionsRef = useRef(mode);
-  optionsRef.current = mode;
-
-  const timeLimit = mode.timer ?? MAX_TIME;
-  const memoryChance = mode.memoryChance ?? MEMORY_CHANCE;
-
-  const rand = () => rngRef.current();
 
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
 
   const getRandomDirection = (): Direction => {
     const dirs: Direction[] = ["U", "D", "L", "R"];
-    return dirs[Math.floor(rand() * dirs.length)];
+    return dirs[Math.floor(Math.random() * dirs.length)];
   };
 
   const generateRandomSequence = (length: number): Direction[] => {
@@ -134,20 +86,15 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
   };
 
   const getRoundSize = (lvl: number) => {
-    // Grows forever, but on a square-root curve: 4 at round 1, 6 at round 3,
-    // 9 at round 10, ~11 by round 20. Fast early, gently later, no hard cap.
+    // Grows gently on a square-root curve: 4 at round 1, 6 at round 3,
+    // 9 at round 10, ~11 by round 20. No hard cap.
     return 3 + Math.floor(1.9 * Math.sqrt(lvl));
   };
 
   const generateRound = (size: number) => {
-    const pool = optionsRef.current.longCodesOnly
-      ? STRATAGEMS.filter((s) => s.sequence.length >= 6)
-      : STRATAGEMS;
-    const source = pool.length > 0 ? pool : STRATAGEMS;
-
     const round: Stratagem[] = [];
     for (let i = 0; i < size; i++) {
-      const randomStrat = source[Math.floor(rand() * source.length)];
+      const randomStrat = STRATAGEMS[Math.floor(Math.random() * STRATAGEMS.length)];
       round.push(randomStrat);
     }
     return round;
@@ -156,21 +103,13 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
   const startGame = () => {
     audioManager.playStart();
     audioManager.startBgm();
-
-    // Daily runs replay the same string / rounds on every attempt.
-    rngRef.current = mode.seed != null ? mulberry32(mode.seed) : Math.random;
-
-    if (mode.timeAttack) {
-      startTimeAttack();
-      return;
-    }
-
+    
     const firstRoundSize = getRoundSize(1);
     const firstRound = generateRound(firstRoundSize);
     
     setScore(0);
     setLevel(1);
-    setTimeLeft(timeLimit);
+    setTimeLeft(INITIAL_TIME);
     setMissionQueue(firstRound);
     setCurrentQueueIndex(0);
     setInputIndex(0);
@@ -182,50 +121,11 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     setCorrectInputs(0);
     setIsTrumpCard(false);
     setIsDisrupted(false);
-    setIsMemoryRound(false);
-    setMemoryLocked(false);
     setShowDisruptorDestroyed(false);
     lastDisruptedRoundRef.current = 1;
-    lastMemoryRoundRef.current = 1;
     lastTrumpCardRoundRef.current = -10;
     stratagemStartTimeRef.current = Date.now();
     setActiveSequence(firstRound[0].sequence);
-    setGameState("playing");
-  };
-
-  /** Time Attack: one endless, completely random arrow string. Longer strings over time, faster drain. */
-  const startTimeAttack = () => {
-    setScore(0);
-    setLevel(1);
-    setCombo(0);
-    setMaxCombo(0);
-    setTotalInputs(0);
-    setCorrectInputs(0);
-    setMistakesInGame(0);
-    setErrorsThisStratagem(0);
-    setIsTrumpCard(false);
-    setIsDisrupted(false);
-    setIsMemoryRound(false);
-    setMemoryLocked(false);
-    setShowDisruptorDestroyed(false);
-    lastTrumpCardRoundRef.current = -10;
-
-    // Time attack starts at 40 arrows and grows by ~1 every 3 rounds.
-    const initialLength = 40 + Math.floor(1 / 3);
-    const firstString = generateRandomSequence(initialLength);
-
-    setTimeLeft(timeLimit);
-    // A dummy stratagem entry keeps the display alive; arrows come from activeSequence.
-    setMissionQueue([{
-      name: "",
-      iconUrl: "",
-      category: "Orbital",
-      sequence: firstString
-    } as unknown as Stratagem]);
-    setCurrentQueueIndex(0);
-    setInputIndex(0);
-    stratagemStartTimeRef.current = Date.now();
-    setActiveSequence(firstString);
     setGameState("playing");
   };
 
@@ -233,7 +133,6 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (breakTimerRef.current) clearInterval(breakTimerRef.current);
     if (disruptorIntervalRef.current) clearInterval(disruptorIntervalRef.current);
-    if (memoryRevealRef.current) clearTimeout(memoryRevealRef.current);
     audioManager.stopBgm();
     setGameState("idle");
   };
@@ -260,17 +159,13 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     
     const roundsSinceLast = nextLvl - lastDisruptedRoundRef.current;
     const canDisrupt = nextLvl >= 6 && roundsSinceLast >= 5; 
-    const shouldDisrupt = canDisrupt && rand() < 0.2;
-
-    const roundsSinceMemory = nextLvl - lastMemoryRoundRef.current;
-    const canMemory = nextLvl >= MEMORY_FIRST_ROUND && roundsSinceMemory >= MEMORY_COOLDOWN;
-    const shouldMemory = !shouldDisrupt && canMemory && rand() < memoryChance;
+    const shouldDisrupt = canDisrupt && Math.random() < 0.2;
 
     if (shouldDisrupt) {
       audioManager.playError();
       setIsDisrupted(true);
       lastDisruptedRoundRef.current = nextLvl;
-      const limit = Math.floor(rand() * 3) + 2;
+      const limit = Math.floor(Math.random() * 3) + 2;
       setDisruptedLimit(limit);
       setDisruptedCount(0);
       setIsTrumpCard(false);
@@ -284,28 +179,16 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
       setActiveSequence(nextRound[0].sequence);
     }
 
-    // The terminal-recall event only runs on rounds that are not scrambled.
-    if (shouldMemory) {
-      lastMemoryRoundRef.current = nextLvl;
-      setIsMemoryRound(true);
-      setMemoryLocked(false);
-      audioManager.playReady();
-    } else {
-      setIsMemoryRound(false);
-      setMemoryLocked(false);
-    }
-
     setShowDisruptorDestroyed(false);
     setLevel(nextLvl);
     setMissionQueue(nextRound);
     setCurrentQueueIndex(0);
     setInputIndex(0);
     setErrorsThisStratagem(0);
-    // Reset timer to full for the new level
-    setTimeLeft(timeLimit);
+    setTimeLeft(MAX_TIME);
     stratagemStartTimeRef.current = Date.now();
     setGameState("playing");
-  }, [level, timeLimit, memoryChance]);
+  }, [level]);
 
   useEffect(() => {
     if (gameState === "playing" && isDisrupted && !isTrumpCard) {
@@ -326,68 +209,9 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
   }, [gameState, isDisrupted, isTrumpCard, currentQueueIndex, missionQueue]);
 
   const handleInput = useCallback((direction: Direction) => {
-    if (gameState !== "playing") return;
-
-    // Time Attack: no mission queue, just the active arrow string.
-    if (mode.timeAttack) {
-      setTotalInputs(prev => prev + 1);
-
-      if (activeSequence[inputIndex] === direction) {
-        setCorrectInputs(prev => prev + 1);
-        setLastInputCorrect(true);
-        const nextInputIdx = inputIndex + 1;
-
-        if (nextInputIdx === activeSequence.length) {
-          // String complete: spawn a longer one, drain resets partially.
-          audioManager.playCorrect();
-          setCombo(prev => prev + 1);
-          if (combo + 1 > maxCombo) setMaxCombo(combo + 1);
-
-          const timeTaken = Date.now() - stratagemStartTimeRef.current;
-          const speedBonus = Math.max(
-            0,
-            Math.floor((SPEED_BONUS_WINDOW_MS - timeTaken) / SPEED_BONUS_DIVISOR)
-          );
-          const points = Math.max(
-            20,
-            Math.floor((activeSequence.length * POINTS_PER_ARROW + speedBonus) * (1 + combo * 0.1))
-          );
-          setScore(prev => prev + points);
-
-          // Longer string each time, capped so it stays readable.
-          const nextLength = Math.min(90, activeSequence.length + 1);
-          const nextString = generateRandomSequence(nextLength);
-          setActiveSequence(nextString);
-          setInputIndex(0);
-          setErrorsThisStratagem(0);
-          setMistakesInGame(0);
-          stratagemStartTimeRef.current = Date.now();
-
-          // Small time top-up per completed string.
-          setTimeLeft(prev => Math.min(prev + 1.5, timeLimit));
-        } else {
-          audioManager.playHit();
-          setInputIndex(nextInputIdx);
-        }
-      } else {
-        audioManager.playError();
-        setLastInputCorrect(false);
-        setInputIndex(0);
-        setCombo(0);
-        setErrorsThisStratagem(prev => prev + 1);
-        setMistakesInGame(prev => prev + 1);
-      }
-
-      setTimeout(() => setLastInputCorrect(null), 100);
-      return;
-    }
+    if (gameState !== "playing" || missionQueue.length === 0) return;
 
     setTotalInputs(prev => prev + 1);
-
-    // Terminal recall: the code disappears as soon as you commit an input.
-    if (isMemoryRound && !memoryLocked) {
-      setMemoryLocked(true);
-    }
 
     if (activeSequence[inputIndex] === direction) {
       setCorrectInputs(prev => prev + 1);
@@ -420,12 +244,9 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
         const points = Math.max(20, Math.floor((complexityBonus + speedBonus - errorPenalty) * multiplier));
         setScore(prev => prev + points);
         
-        // Time reward softens as levels get harder, but never disappears.
         const levelPenalty = Math.max(0, (level - 1) * TIME_REWARD_FALLOFF);
-        const timeReward =
-          Math.max(TIME_REWARD_FLOOR, BASE_TIME_REWARD - levelPenalty) *
-          (optionsRef.current.timeRewardMultiplier ?? 1);
-        setTimeLeft(prev => Math.min(prev + timeReward, timeLimit));
+        const timeReward = Math.max(TIME_REWARD_FLOOR, BASE_TIME_REWARD - levelPenalty);
+        setTimeLeft(prev => Math.min(prev + timeReward, MAX_TIME));
         
         const nextQueueIdx = currentQueueIndex + 1;
         
@@ -437,7 +258,7 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
             nextIsDisrupted = false;
             setIsDisrupted(false);
             setShowDisruptorDestroyed(true);
-            setTimeLeft(prev => Math.min(prev + 2.0, timeLimit)); 
+            setTimeLeft(prev => Math.min(prev + 2.0, MAX_TIME)); 
             audioManager.playSuccess();
             setTimeout(() => setShowDisruptorDestroyed(false), 3000);
           }
@@ -452,8 +273,6 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
           setCurrentQueueIndex(nextQueueIdx);
           setInputIndex(0);
           setErrorsThisStratagem(0);
-          setMemoryLocked(false);
-          if (memoryRevealRef.current) clearTimeout(memoryRevealRef.current);
           
           setIsTrumpCard(false);
           if (nextIsDisrupted) {
@@ -478,21 +297,12 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
       setErrorsThisStratagem(newErrors);
       setMistakesInGame(prev => prev + 1);
 
-      // Memory rounds are unforgiving: a mistake only buys a brief glimpse
-      // of the code before it hides again.
-      if (isMemoryRound) {
-        setMemoryLocked(false);
-        if (memoryRevealRef.current) clearTimeout(memoryRevealRef.current);
-        memoryRevealRef.current = setTimeout(() => setMemoryLocked(true), MEMORY_REVEAL_MS);
-      }
-
       if (
         isDisrupted && 
         !isTrumpCard && 
-        optionsRef.current.allowTrumpCard !== false &&
         newErrors >= STRUGGLE_THRESHOLD &&
         level > lastTrumpCardRoundRef.current + TRUMP_CARD_COOLDOWN &&
-        rand() < 0.4
+        Math.random() < 0.4
       ) {
         setIsTrumpCard(true);
         lastTrumpCardRoundRef.current = level;
@@ -507,7 +317,7 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     }
 
     setTimeout(() => setLastInputCorrect(null), 100);
-  }, [gameState, mode.timeAttack, missionQueue, currentQueueIndex, inputIndex, errorsThisStratagem, activeSequence, isDisrupted, isTrumpCard, isMemoryRound, memoryLocked, disruptedCount, disruptedLimit, combo, maxCombo, level, timeLimit]);
+  }, [gameState, missionQueue, currentQueueIndex, inputIndex, errorsThisStratagem, activeSequence, isDisrupted, isTrumpCard, disruptedCount, disruptedLimit, combo, maxCombo, level]);
 
   useEffect(() => {
     handleInputRef.current = handleInput;
@@ -524,9 +334,7 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
             setGameState("gameover");
             return 0;
           }
-          // Drain ramps with level / string length, but gently enough to stay winnable.
-          const drainRate =
-            (DRAIN_BASE + level * DRAIN_PER_LEVEL) * (optionsRef.current.drainMultiplier ?? 1);
+          const drainRate = DRAIN_BASE + level * DRAIN_PER_LEVEL;
           return prev - drainRate;
         });
       }, 100);
@@ -571,7 +379,7 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     score,
     level,
     timeLeft,
-    maxTime: timeLimit,
+    maxTime: MAX_TIME,
     breakTimeLeft,
     setBreakTimeLeft,
     missionQueue,
@@ -580,8 +388,6 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     lastInputCorrect,
     isDisrupted,
     isTrumpCard,
-    isMemoryRound,
-    memoryLocked,
     showDisruptorDestroyed,
     activeSequence,
     stats,

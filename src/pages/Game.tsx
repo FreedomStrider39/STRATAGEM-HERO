@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, CalendarDays } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -15,17 +15,10 @@ import { toast } from "sonner";
 import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
-import { getDailyChallenge, getDailyKey, isValidDailyKey } from "@/lib/daily";
 
 const Game = () => {
   const navigate = useNavigate();
   const { user, signOut, loading: authLoading } = useAuth();
-  const [searchParams] = useSearchParams();
-
-  const dailyParam = searchParams.get("timeattack");
-  const dailyKey = isValidDailyKey(dailyParam) ? dailyParam : null;
-  const daily = dailyKey ? getDailyChallenge(dailyKey) : null;
-  const isDaily = Boolean(daily);
   const {
     gameState,
     setGameState,
@@ -41,8 +34,6 @@ const Game = () => {
     lastInputCorrect,
     isDisrupted,
     isTrumpCard,
-    isMemoryRound,
-    memoryLocked,
     showDisruptorDestroyed,
     activeSequence,
     stats,
@@ -50,7 +41,7 @@ const Game = () => {
     startGame,
     abortGame,
     handleInput
-  } = useStratagemGame(daily?.options ?? {});
+  } = useStratagemGame();
 
   const [highScore, setHighScore] = useState(0);
   const [username, setUsername] = useState("HELLDIVER");
@@ -141,43 +132,6 @@ const Game = () => {
 
     setIsSubmitting(true);
     try {
-      if (daily) {
-        // Keep a local copy either way, so the result survives a missing table.
-        const localKey = `dailyBest:${daily.key}`;
-        if (stats.totalScore > Number(localStorage.getItem(localKey) || 0)) {
-          localStorage.setItem(localKey, String(stats.totalScore));
-        }
-
-        const { data: existing, error: readError } = await supabase
-          .from('daily_scores')
-          .select('score')
-          .eq('user_id', user.id)
-          .eq('challenge_date', daily.key)
-          .maybeSingle();
-
-        if (readError) throw readError;
-
-        if (!existing || stats.totalScore > existing.score) {
-          const { error } = await supabase
-            .from('daily_scores')
-            .upsert(
-              {
-                user_id: user.id,
-                challenge_date: daily.key,
-                score: stats.totalScore,
-                level,
-              },
-              { onConflict: 'user_id,challenge_date' }
-            );
-
-          if (error) throw error;
-        }
-
-        setHighScore(Math.max(highScore, stats.totalScore));
-        toast.success("DAILY RUN LOGGED");
-        return;
-      }
-
       if (stats.totalScore > highScore) {
         const { error } = await supabase
           .from('leaderboard')
@@ -303,12 +257,6 @@ const Game = () => {
                       </Link>
                       <Link to="/stats" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
                         <BarChart3 size={12} className="md:w-5 md:h-5" /> Stats
-                      </Link>
-                      <Link
-                        to="/daily"
-                        className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
-                      >
-                        <CalendarDays size={12} className="md:w-5 md:h-5" /> Daily
                       </Link>
                       <button
                         onClick={toggleMenuMusic}
