@@ -2,8 +2,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { AuthProvider } from "./components/AuthProvider";
+import { isRecoveryLink } from "./integrations/supabase/client";
 import Game from "./pages/Game";
 import Stats from "./pages/Stats";
 import Login from "./pages/Login";
@@ -12,8 +14,30 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Index from "./pages/Index";
 import Encyclopedia from "./pages/Encyclopedia";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
+
+/**
+ * Sends anyone arriving from a password-reset email to the reset screen.
+ *
+ * Recovery links put the session tokens in the URL fragment, which a hash
+ * router reads as a route. We detect the link at startup (see
+ * integrations/supabase/client) and force the route here, so it works no
+ * matter what the router made of the fragment.
+ */
+const RecoveryGate = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (isRecoveryLink && pathname !== "/reset-password") {
+      navigate("/reset-password", { replace: true });
+    }
+  }, [pathname, navigate]);
+
+  return null;
+};
 
 const App = () => {
   return (
@@ -24,16 +48,21 @@ const App = () => {
           <Sonner />
           
           <HashRouter>
+            <RecoveryGate />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
               <Route path="/game" element={<Game />} />
               <Route path="/stats" element={<Stats />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/intel" element={<Encyclopedia />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route
+                path="*"
+                element={<Navigate to={isRecoveryLink ? "/reset-password" : "/"} replace />}
+              />
             </Routes>
           </HashRouter>
         </TooltipProvider>

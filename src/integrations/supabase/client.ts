@@ -4,7 +4,41 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = "https://oblzusunvgzfaoxkxfma.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ibHp1c3Vudmd6ZmFveGt4Zm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxMTIyMjgsImV4cCI6MjA4OTY4ODIyOH0.pPrJcKRSy_ez79EwLtox95PtudQBYWx1066dqz0zrWg";
 
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
+/**
+ * Password-recovery detection.
+ *
+ * Supabase returns recovery links with the tokens in the URL fragment
+ * (`#access_token=...&type=recovery`). This app uses a hash router, so that
+ * fragment would otherwise be interpreted as a route and the tokens lost.
+ * We snapshot the URL at module load - before supabase-js consumes and clears
+ * it - so the app can still route the user to the reset screen afterwards.
+ */
+const initialUrl = typeof window === "undefined" ? null : new URL(window.location.href);
+const initialFragment = `${initialUrl?.hash ?? ""}${initialUrl?.search ?? ""}`;
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+/** The page was opened from a "reset your password" email link (valid or stale). */
+export const isRecoveryLink =
+  /(^|[#&?])type=recovery/.test(initialFragment) || /otp_expired/.test(initialFragment);
+
+/** The recovery link was already used, or has expired. */
+export const isRecoveryLinkExpired =
+  /error_code=otp_expired|error=access_denied|otp_expired/.test(initialFragment);
+
+/**
+ * Where auth emails should send the user back to.
+ *
+ * Must include the pathname: GitHub Pages serves this app from
+ * `/STRATAGEM-HERO/`, and `origin` alone would land on a 404.
+ */
+export const authRedirectUrl = () =>
+  typeof window === "undefined"
+    ? undefined
+    : `${window.location.origin}${window.location.pathname}`;
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});

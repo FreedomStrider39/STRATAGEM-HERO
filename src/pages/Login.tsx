@@ -3,7 +3,7 @@
 import React from "react";
 import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, authRedirectUrl } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Shield, ArrowLeft, AlertCircle, CheckSquare } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
@@ -15,7 +15,9 @@ const Login = () => {
   if (loading) return null;
   if (session) return <Navigate to="/game" replace />;
 
-  const redirectTo = window.location.origin;
+  // Include the sub-path (GitHub Pages serves from /STRATAGEM-HERO/): using
+  // origin alone sends reset links to a 404.
+  const redirectTo = authRedirectUrl();
 
   return (
     <div className="fixed inset-0 bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen overflow-hidden">
