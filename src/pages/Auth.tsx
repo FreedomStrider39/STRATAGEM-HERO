@@ -14,6 +14,7 @@ import {
   ImagePlus,
   Users,
   Camera,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +40,8 @@ const Auth = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -151,6 +154,24 @@ const Auth = () => {
       toast.error(String(err?.message ?? "UPDATE FAILED").toUpperCase());
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user || deleting) return;
+    setDeleting(true);
+    try {
+      const { error } = await supabase.rpc("delete_my_account");
+      if (error) throw error;
+
+      await supabase.auth.signOut();
+      toast.success("ACCOUNT DELETED");
+      navigate("/", { replace: true });
+    } catch (err: any) {
+      console.error("Delete account failed:", err);
+      toast.error(String(err?.message ?? "COULD NOT DELETE ACCOUNT").toUpperCase());
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -360,6 +381,48 @@ const Auth = () => {
               </Link>
             </div>
           </form>
+
+          {/* Danger zone */}
+          <div className="mt-8 pt-6 border-t border-red-500/20">
+            <p className="text-[9px] font-black tracking-[0.25em] uppercase text-red-400/60 mb-2">
+              Danger zone
+            </p>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="w-full border border-red-500/30 text-red-400/80 py-3 font-black text-[10px] tracking-widest uppercase hover:bg-red-500/10 hover:text-red-400 transition-colors flex items-center justify-center gap-2"
+              >
+                <Trash2 size={14} /> Delete account
+              </button>
+            ) : (
+              <div className="border border-red-500/40 bg-red-500/5 p-4 space-y-3">
+                <p className="text-[10px] text-red-300/80 font-bold uppercase tracking-wide leading-relaxed">
+                  This permanently deletes your account, profile, scores, friends and uploaded
+                  images. It cannot be undone.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    disabled={deleting}
+                    className="flex-1 bg-red-500 text-white py-3 font-black text-[10px] tracking-widest uppercase hover:bg-red-600 disabled:opacity-40 transition-colors"
+                  >
+                    {deleting ? "Deleting..." : "Yes, delete forever"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    className="flex-1 border border-white/20 text-white/50 py-3 font-black text-[10px] tracking-widest uppercase hover:text-white disabled:opacity-40 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </motion.div>
       </div>
     </div>

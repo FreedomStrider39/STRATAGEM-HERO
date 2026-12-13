@@ -95,7 +95,10 @@ const Welcome = () => {
               {musicBlocked ? "Tap for audio" : musicOn ? "Music on" : "Music off"}
             </button>
             <div className="flex items-center gap-3 md:gap-4">
-              <Link to="/privacy" className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-yellow-300 font-black tracking-widest uppercase transition-colors">
+              <Link
+                to="/privacy"
+                className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-black hover:bg-yellow-400 border border-yellow-400/50 px-2 py-1 font-black tracking-widest uppercase transition-colors"
+              >
                 <Shield size={10} className="md:w-3 md:h-3" /> Privacy
               </Link>
               <Link

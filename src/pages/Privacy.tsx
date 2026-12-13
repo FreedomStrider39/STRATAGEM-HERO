@@ -57,8 +57,9 @@ const Privacy = () => {
           <section className="space-y-3">
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">Deleting your data</h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
-              You can request deletion of your account and all associated data at any time by
-              contacting us, and we will remove it from the database.
+              You can delete your account yourself at any time: open Edit profile → Danger zone →
+              Delete account. This permanently removes your account, profile, scores, friends and
+              uploaded images. You can also contact us and we will remove everything manually.
             </p>
           </section>
 
