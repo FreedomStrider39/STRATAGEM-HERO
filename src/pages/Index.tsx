@@ -105,6 +105,12 @@ const Welcome = () => {
             <p className="text-[6px] md:text-[8px] text-white/20 font-bold tracking-widest uppercase">
               © 2024 Stratagem Hero 2 - Fan-made tool
             </p>
+            <Link
+              to="/terms"
+              className="text-[6px] md:text-[8px] text-yellow-400/50 hover:text-yellow-400 font-bold tracking-widest uppercase transition-colors"
+            >
+              100% free · donations welcome
+            </Link>
           </motion.div>
         </motion.div>
       </div>

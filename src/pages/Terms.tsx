@@ -58,12 +58,14 @@ const Terms = () => {
 
           <section className="space-y-3">
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">
-              4. Free to play, never sold
+              4. Free to play, donations welcome
             </h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
-              This project is provided free of charge, with no ads, purchases, subscriptions or
-              donations required. Commercial use of this tool, its name or its assets is strictly
-              forbidden.
+              Stratagem Hero 2 is free to play: no ads, no purchases, no subscriptions, nothing
+              behind a paywall. If you enjoy it and feel like buying the developer a coffee,
+              donations are very welcome — but they are entirely optional and unlock nothing
+              in-game. They never affect scores, leaderboards or access to any feature.
+              Commercial use of this tool, its name or its assets remains forbidden.
             </p>
           </section>
 
