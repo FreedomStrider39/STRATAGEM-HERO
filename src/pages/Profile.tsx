@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,7 +20,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { getRank, STRATAGEMS } from "@/data/stratagems";
+import { getRank } from "@/data/stratagems";
 import {
   FriendEntry,
   PlayerStats,
@@ -58,10 +58,7 @@ const StatCard = ({
 
 const Profile = () => {
   const { username = "" } = useParams();
-  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-
-  const isDemo = username.toLowerCase() === "demo";
 
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [stats, setStats] = useState<PlayerStats | null>(null);
@@ -71,48 +68,6 @@ const Profile = () => {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    // Local preview: /u/demo renders the page with sample data and never
-    // touches the database.
-    if (isDemo) {
-      const demoName = (searchParams.get("name") || "DEMO_HELLDIVER").toUpperCase().slice(0, 16);
-      const demoColor = searchParams.get("color") || "#38bdf8";
-
-      // Deterministic sample stats so every sample player looks distinct.
-      const seed = [...demoName].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-      const runs = 12 + (seed % 60);
-      const codes = runs * (3 + (seed % 9));
-      const arrows = codes * (4 + (seed % 5));
-      const bestCombo = 3 + (seed % 12);
-      const perfect = Math.floor(codes * 0.2) + (seed % 30);
-      const bestScore = 2500 + (seed % 47) * 400;
-      const bestLevel = 3 + (seed % 10);
-
-      setProfile({
-        id: "demo",
-        username: demoName,
-        bio: `FOR SUPER EARTH. SAMPLE ENTHUSIAST.\nCurrently deployed against ${seed % 2 === 0 ? "Automatons" : "Terminids"}.\nMotto: ${seed % 3 === 0 ? "a 500kg a day keeps the Bile Titan away." : seed % 3 === 1 ? "democracy is best served orbital." : "every bug is a footnote."}`,
-        avatar_url: null,
-        avatar_color: demoColor,
-        avatar_icon: "eagle",
-        banner_color: "#7c3aed",
-        banner_url: null,
-        favorite_stratagem: STRATAGEMS[seed % STRATAGEMS.length]?.name ?? "Eagle 500kg Bomb",
-        created_at: "2026-01-15T12:00:00Z",
-      });
-      setStats({
-        user_id: "demo",
-        runs,
-        codes,
-        arrows,
-        best_combo: bestCombo,
-        perfect_codes: perfect,
-      });
-      setBest({ score: bestScore, level: bestLevel });
-      setFriendship(null);
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     try {
       const row = await fetchProfileByUsername(decodeURIComponent(username));
@@ -146,7 +101,7 @@ const Profile = () => {
     } finally {
       setLoading(false);
     }
-  }, [username, user, isDemo, searchParams]);
+  }, [username, user]);
 
   useEffect(() => {
     load();
@@ -283,7 +238,7 @@ const Profile = () => {
                           month: "short",
                           year: "numeric",
                         })
-                      : "—"}
+                      : "â€”"}
                   </span>
                 </div>
               </div>
@@ -304,7 +259,7 @@ const Profile = () => {
             </div>
 
             {/* Friend actions */}
-            {!isMe && user && !isDemo && (
+            {!isMe && user && (
               <div className="mt-5">
                 {!friendship && (
                   <button
@@ -339,7 +294,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Request pending — cancel
+                    Request pending â€” cancel
                   </button>
                 )}
                 {friendship?.status === "accepted" && (
@@ -348,12 +303,12 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Friends — remove
+                    Friends â€” remove
                   </button>
                 )}
               </div>
             )}
-            {!isMe && !user && !isDemo && (
+            {!isMe && !user && (
               <p className="mt-5 text-[10px] font-bold tracking-widest uppercase text-white/30">
                 <Link to="/login" className="text-yellow-400 hover:underline">
                   Sign in
@@ -368,13 +323,13 @@ const Profile = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-4">
           <StatCard
             label="Best score"
-            value={best?.score ? best.score.toLocaleString() : "—"}
+            value={best?.score ? best.score.toLocaleString() : "â€”"}
             icon={<Trophy size={11} />}
             accent="text-yellow-400"
           />
           <StatCard
             label="Best round"
-            value={best?.level ?? "—"}
+            value={best?.level ?? "â€”"}
             icon={<Target size={11} />}
             accent="text-yellow-400"
           />

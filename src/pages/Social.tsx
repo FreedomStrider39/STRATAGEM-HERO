@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -30,40 +30,6 @@ import {
 
 const Social = () => {
   const { user, loading: authLoading } = useAuth();
-  const [searchParams] = useSearchParams();
-
-  // Local preview: /social?demo=1 renders sample contacts without the database.
-  const isDemo = searchParams.get("demo") === "1";
-
-  const demoProfile = (
-    id: string,
-    username: string,
-    color: string
-  ): Profile => ({
-    id,
-    username,
-    bio: null,
-    avatar_url: null,
-    avatar_color: color,
-    avatar_icon: null,
-    banner_color: null,
-    banner_url: null,
-    favorite_stratagem: null,
-  });
-
-  const demoFriends: FriendEntry[] = [
-    { friendshipId: "d1", user: demoProfile("d1", "EAGLE_1", "#38bdf8"), status: "accepted", outgoing: false },
-    { friendshipId: "d2", user: demoProfile("d2", "BUGSTOMPER", "#f472b6"), status: "accepted", outgoing: false },
-    { friendshipId: "d3", user: demoProfile("d3", "LIBERTY_4E", "#34d399"), status: "accepted", outgoing: false },
-    { friendshipId: "d4", user: demoProfile("d4", "SAMPLE_KING", "#facc15"), status: "pending", outgoing: false },
-    { friendshipId: "d5", user: demoProfile("d5", "HELLDIVER_X", "#a78bfa"), status: "pending", outgoing: true },
-  ];
-
-  const demoResults: Profile[] = [
-    demoProfile("d6", "MASTER_CHIEF", "#fb923c"),
-    demoProfile("d7", "DIVEDEEP", "#22d3ee"),
-  ];
-
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -72,12 +38,6 @@ const Social = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (isDemo) {
-      setFriends(demoFriends);
-      setResults(demoResults);
-      setLoading(false);
-      return;
-    }
     if (!user) {
       setFriends([]);
       setLoading(false);
@@ -91,8 +51,7 @@ const Social = () => {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isDemo]);
+  }, [user]);
 
   useEffect(() => {
     if (!authLoading) load();
@@ -104,17 +63,9 @@ const Social = () => {
 
   const knownIds = friends.map((f) => f.user.id);
 
-  // Demo mode links every sample player to a populated preview profile.
-  const profileHref = (p: Profile) =>
-    isDemo
-      ? `/u/demo?name=${encodeURIComponent(p.username ?? "HELLDIVER")}&color=${encodeURIComponent(
-          p.avatar_color ?? "#38bdf8"
-        )}`
-      : `/u/${encodeURIComponent(p.username ?? "")}`;
-
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemo || !user) return;
+    if (!user) return;
     setSearching(true);
     try {
       const found = await searchProfiles(query, [...knownIds, user.id]);
@@ -128,7 +79,7 @@ const Social = () => {
   };
 
   const add = async (target: Profile) => {
-    if (!user || isDemo) return;
+    if (!user) return;
     setBusyId(target.id);
     try {
       await sendFriendRequest(user.id, target.id);
@@ -143,7 +94,6 @@ const Social = () => {
   };
 
   const accept = async (entry: FriendEntry) => {
-    if (isDemo) return;
     setBusyId(entry.friendshipId);
     try {
       await respondToRequest(entry.friendshipId, "accepted");
@@ -157,7 +107,6 @@ const Social = () => {
   };
 
   const decline = async (entry: FriendEntry) => {
-    if (isDemo) return;
     setBusyId(entry.friendshipId);
     try {
       await respondToRequest(entry.friendshipId, "declined");
@@ -170,7 +119,6 @@ const Social = () => {
   };
 
   const remove = async (entry: FriendEntry) => {
-    if (isDemo) return;
     setBusyId(entry.friendshipId);
     try {
       await removeFriendship(entry.friendshipId);
@@ -191,7 +139,7 @@ const Social = () => {
     );
   }
 
-  if (!user && !isDemo) {
+  if (!user) {
     return (
       <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
         <div className="text-center space-y-6">
@@ -217,11 +165,6 @@ const Social = () => {
             <div>
               <h1 className="text-2xl md:text-4xl font-black italic tracking-tighter uppercase text-glow-yellow leading-none">
                 Social
-                {isDemo && (
-                  <span className="ml-3 align-middle text-[9px] font-black not-italic tracking-widest bg-cyan-400 text-black px-2 py-0.5">
-                    DEMO
-                  </span>
-                )}
               </h1>
               <p className="text-[10px] md:text-xs font-bold tracking-[0.25em] text-white/40 uppercase mt-1">
                 Squad roster Â· {accepted.length} contact{accepted.length === 1 ? "" : "s"}
@@ -284,7 +227,7 @@ const Social = () => {
                   key={profile.id}
                   className="flex items-center justify-between bg-black/40 border border-white/10 p-2.5"
                 >
-                  <Link to={profileHref(profile)} className="flex items-center gap-3 min-w-0">
+                  <Link to={/u/} className="flex items-center gap-3 min-w-0">
                     <PlayerAvatar profile={profile} size={34} />
                     <span className="font-black tracking-widest uppercase text-sm truncate">
                       {profile.username ?? "HELLDIVER"}
@@ -335,7 +278,7 @@ const Social = () => {
                       className="flex items-center justify-between bg-yellow-400/[0.06] border border-yellow-400/20 p-2.5"
                     >
                       <Link
-                        to={profileHref(entry.user)}
+                        to={/u/}
                         className="flex items-center gap-3 min-w-0"
                       >
                         <PlayerAvatar profile={entry.user} size={34} />
@@ -416,7 +359,7 @@ const Social = () => {
                       className="flex items-center justify-between bg-white/5 border border-white/10 p-2.5"
                     >
                       <Link
-                        to={profileHref(entry.user)}
+                        to={/u/}
                         className="flex items-center gap-3 min-w-0"
                       >
                         <PlayerAvatar profile={entry.user} size={36} />

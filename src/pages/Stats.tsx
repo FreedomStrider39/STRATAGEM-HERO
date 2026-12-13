@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Trophy, ArrowLeft, BarChart3, AlertCircle, RefreshCw, Users, Globe } from "lucide-react";
@@ -20,38 +20,16 @@ type Scope = "global" | "friends";
 
 const Stats = () => {
   const { user, loading: authLoading } = useAuth();
-  const [searchParams] = useSearchParams();
-
-  // Local preview of the friends board: /stats?demo=1&scope=friends
-  const isDemo = searchParams.get("demo") === "1";
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [scope, setScope] = useState<Scope>(
-    isDemo && searchParams.get("scope") === "friends" ? "friends" : "global"
-  );
-
-  const demoFriendsBoard: Entry[] = [
-    { score: 18420, level: 9, username: "EAGLE_1", updated_at: "" },
-    { score: 16250, level: 8, username: "LIBERTY_4E", updated_at: "" },
-    { score: 14880, level: 8, username: "BUGSTOMPER", updated_at: "" },
-    { score: 12100, level: 7, username: "YOU", updated_at: "" },
-    { score: 9340, level: 6, username: "MASTER_CHIEF", updated_at: "" },
-  ];
+  const [scope, setScope] = useState<Scope>("global");
 
   const fetchLeaderboard = async (nextScope: Scope = scope) => {
     setIsRefreshing(true);
     setLoading(true);
-
-    if (isDemo && nextScope === "friends") {
-      setEntries(demoFriendsBoard);
-      setError(null);
-      setLoading(false);
-      setIsRefreshing(false);
-      return;
-    }
 
     try {
       let query = supabase
@@ -109,21 +87,6 @@ const Stats = () => {
     if (!authLoading) fetchLeaderboard(scope);
   }, [scope, authLoading]);
 
-  const demoColors: Record<string, string> = {
-    EAGLE_1: "#38bdf8",
-    "LIBERTY_4E": "#34d399",
-    BUGSTOMPER: "#f472b6",
-    YOU: "#facc15",
-    MASTER_CHIEF: "#fb923c",
-  };
-
-  const profileLink = (name: string) =>
-    isDemo
-      ? `/u/demo?name=${encodeURIComponent(name)}&color=${encodeURIComponent(
-          demoColors[name] ?? "#38bdf8"
-        )}`
-      : `/u/${encodeURIComponent(name)}`;
-
   return (
     <div className="min-h-screen bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen overflow-y-auto">
       <div className="max-w-4xl mx-auto">
@@ -136,11 +99,7 @@ const Stats = () => {
             )}
             <h1 className="text-2xl md:text-4xl font-black italic tracking-tighter uppercase text-glow-yellow">
               {scope === "friends" ? "FRIENDS STATS" : "GLOBAL STATS"}
-              {isDemo && (
-                <span className="ml-3 align-middle text-[9px] font-black not-italic tracking-widest bg-cyan-400 text-black px-2 py-0.5">
-                  DEMO
-                </span>
-              )}
+
             </h1>
           </div>
 
@@ -193,7 +152,7 @@ const Stats = () => {
           </button>
         </div>
 
-        {scope === "friends" && !user && !isDemo ? (
+        {scope === "friends" && !user ? (
           <div className="border border-yellow-400/20 bg-yellow-400/[0.04] p-8 text-center">
             <p className="text-xs font-black tracking-widest uppercase text-yellow-400 mb-2">
               Sign in required
@@ -215,8 +174,8 @@ const Stats = () => {
         ) : entries.length === 0 ? (
           <div className="border border-white/10 bg-white/[0.02] p-8 text-center text-white/40 text-xs font-bold tracking-widest uppercase">
             {scope === "friends"
-              ? "No friends on the board yet — add some in Social"
-              : "No runs logged yet — be the first"}
+              ? "No friends on the board yet â€” add some in Social"
+              : "No runs logged yet â€” be the first"}
           </div>
         ) : (
           <div className="space-y-2">
@@ -236,7 +195,7 @@ const Stats = () => {
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2">
                       <Link
-                        to={profileLink(entry.username)}
+                        to={/u/}
                         className={`font-black tracking-widest truncate uppercase hover:text-yellow-400 transition-colors ${
                           idx === 0 ? "text-yellow-400 text-lg md:text-xl" : "text-white text-sm md:text-lg"
                         }`}
