@@ -15,6 +15,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
+import { useMenuMusic } from "@/hooks/useMenuMusic";
 
 const Game = () => {
   const navigate = useNavigate();
@@ -48,10 +49,9 @@ const Game = () => {
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [musicOn, setMusicOn] = useState(
-    () => typeof window === "undefined" || localStorage.getItem("menuMusic") !== "off"
-  );
-  const [musicBlocked, setMusicBlocked] = useState(false);
+  // Start-screen anthem; stops automatically once a run begins.
+  const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMenuMusic } =
+    useMenuMusic(gameState === "idle" || gameState === "gameover");
   
   const submissionTriggeredRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -160,47 +160,6 @@ const Game = () => {
       submissionTriggeredRef.current = false;
     }
   }, [gameState, user, stats.totalScore]);
-
-  // Menu music: plays on the start screen, stops as soon as the run begins.
-  useEffect(() => {
-    if (gameState !== "idle") {
-      audioManager.stopMenuMusic();
-      return;
-    }
-
-    if (!musicOn) {
-      audioManager.stopMenuMusic();
-      return;
-    }
-
-    let alive = true;
-    audioManager.startMenuMusic().then((started) => {
-      if (alive) setMusicBlocked(!started);
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, [gameState, musicOn]);
-
-  useEffect(() => {
-    return () => {
-      audioManager.stopMenuMusic(0);
-    };
-  }, []);
-
-  const toggleMenuMusic = () => {
-    const next = !musicOn;
-    setMusicOn(next);
-    localStorage.setItem("menuMusic", next ? "on" : "off");
-
-    if (next) {
-      audioManager.startMenuMusic().then((started) => setMusicBlocked(!started));
-    } else {
-      audioManager.stopMenuMusic();
-      setMusicBlocked(false);
-    }
-  };
 
   useEffect(() => {
     const handleGlobalInput = (e: any) => {

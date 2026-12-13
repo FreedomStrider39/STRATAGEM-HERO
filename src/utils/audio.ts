@@ -34,6 +34,7 @@ class AudioManager {
   private hitIndex = 0;
   private successIndex = 0;
   private initialized = false;
+  private menuEnabled: boolean | null = null;
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -158,13 +159,38 @@ class AudioManager {
     }, 50);
   }
 
+  /** Start-screen music is enabled unless the player muted it. */
+  get menuMusicEnabled() {
+    if (this.menuEnabled === null) {
+      try {
+        this.menuEnabled = localStorage.getItem("menuMusic") !== "off";
+      } catch {
+        // Storage can be unavailable (private mode); default to playing.
+        this.menuEnabled = true;
+      }
+    }
+    return this.menuEnabled;
+  }
+
+  setMenuMusicEnabled(enabled: boolean) {
+    this.menuEnabled = enabled;
+    try {
+      localStorage.setItem("menuMusic", enabled ? "on" : "off");
+    } catch {
+      /* storage can be unavailable in private mode */
+    }
+    if (!enabled) this.stopMenuMusic();
+  }
+
   /**
    * Start the start-screen music. Resolves false when the browser blocked
-   * playback because the page hasn't been interacted with yet.
+   * playback because the page hasn't been interacted with yet, or when the
+   * player has muted it.
    */
   async startMenuMusic(volume = 0.35): Promise<boolean> {
     const audio = this.menuBgm;
-    if (!audio) return false;
+    if (!audio || !this.menuMusicEnabled) return false;
+    if (!audio.paused) return true;
 
     try {
       await audio.play();

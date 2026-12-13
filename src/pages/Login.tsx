@@ -8,9 +8,12 @@ import { motion } from "framer-motion";
 import { Shield, ArrowLeft, AlertCircle, CheckSquare } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "@/components/AuthProvider";
+import { useMenuMusic } from "@/hooks/useMenuMusic";
 
 const Login = () => {
   const { session, loading } = useAuth();
+  // Keep the start-screen anthem playing through sign-in.
+  useMenuMusic(!loading && !session);
 
   if (loading) return null;
   if (session) return <Navigate to="/game" replace />;

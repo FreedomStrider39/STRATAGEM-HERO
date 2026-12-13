@@ -3,12 +3,15 @@
 import React from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
-import { Shield, FileText, LogIn } from "lucide-react";
+import { Shield, FileText, LogIn, Volume2, VolumeX } from "lucide-react";
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useAuth } from "@/components/AuthProvider";
+import { useMenuMusic } from "@/hooks/useMenuMusic";
 
 const Welcome = () => {
   const { user, loading } = useAuth();
+  const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMusic } =
+    useMenuMusic(!loading && !user);
 
   if (loading) return null;
 
@@ -80,6 +83,18 @@ const Welcome = () => {
           </motion.div>
 
           <motion.div variants={itemVariants} className="flex flex-col items-center gap-2 md:gap-4 w-full pt-3 md:pt-4 border-t border-white/10">
+            <button
+              onClick={toggleMusic}
+              title={musicOn ? "Mute music" : "Play music"}
+              className={`flex items-center gap-1.5 font-black tracking-widest uppercase transition-colors ${
+                musicBlocked
+                  ? "text-yellow-400 animate-pulse text-[9px] md:text-[11px]"
+                  : "text-white/40 hover:text-yellow-400 text-[7px] md:text-[10px]"
+              }`}
+            >
+              {musicOn ? <Volume2 size={10} className="md:w-3 md:h-3" /> : <VolumeX size={10} className="md:w-3 md:h-3" />}
+              {musicBlocked ? "Tap for audio" : musicOn ? "Music on" : "Music off"}
+            </button>
             <div className="flex gap-4 md:gap-6">
               <Link to="/privacy" className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-yellow-300 font-black tracking-widest uppercase transition-colors">
                 <Shield size={10} className="md:w-3 md:h-3" /> Privacy
