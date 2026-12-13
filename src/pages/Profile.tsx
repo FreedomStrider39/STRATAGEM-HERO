@@ -158,7 +158,7 @@ const Profile = () => {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
+      <div className="page-scroll bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
         <div className="text-center space-y-6">
           <ShieldCheck className="w-16 h-16 text-yellow-400 mx-auto" />
           <h1 className="text-2xl font-black italic tracking-widest uppercase">Helldiver not found</h1>
@@ -178,7 +178,7 @@ const Profile = () => {
   const favorite = profile.favorite_stratagem;
 
   return (
-    <div className="min-h-screen bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-6">
           <Link

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import { Auth } from "@supabase/auth-ui-react";
@@ -23,7 +23,7 @@ const Login = () => {
   const redirectTo = authRedirectUrl();
 
   return (
-    <div className="fixed inset-0 bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen overflow-hidden">
+    <div className="fixed inset-0 bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen page-scroll">
       <div className="w-full max-w-md z-10">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}

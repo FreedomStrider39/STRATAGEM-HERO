@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 
 const Terms = () => {
   return (
-    <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white flex items-start justify-center p-4 crt-screen">
       <div className="w-full max-w-2xl py-8">
         <div className="flex items-center gap-4 mb-8 border-b-2 border-yellow-400 pb-4">
           <FileText className="w-8 h-8 text-yellow-400" />

@@ -88,7 +88,7 @@ const Stats = () => {
   }, [scope, authLoading]);
 
   return (
-    <div className="min-h-screen bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 border-b-2 border-yellow-400/30 pb-6 gap-4">
           <div className="flex items-center gap-3">

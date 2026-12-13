@@ -80,6 +80,20 @@
     pointer-events: none;
     animation: scanline 8s linear infinite;
   }
+
+  /* Full-viewport scroll container for content pages.
+     body has overflow:hidden and .crt-screen sets overflow:hidden, so pages
+     must own their scrolling. Declared after .crt-screen so these longhands
+     win over its overflow shorthand. */
+  .page-scroll {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 html, body {

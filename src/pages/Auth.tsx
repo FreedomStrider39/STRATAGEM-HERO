@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -175,7 +175,7 @@ const Auth = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
+      <div className="page-scroll bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
         <div className="text-center space-y-6">
           <ShieldCheck className="w-16 h-16 text-yellow-400 mx-auto animate-pulse" />
           <h1 className="text-2xl font-black italic tracking-widest">ENROLLMENT REQUIRED</h1>
@@ -188,7 +188,7 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white flex items-start justify-center p-4 crt-screen">
       <div className="w-full max-w-md py-8">
         <div className="flex items-center gap-4 mb-8 border-b-2 border-yellow-400 pb-4">
           <ShieldCheck className="w-8 h-8 text-yellow-400" />
@@ -263,7 +263,7 @@ const Auth = () => {
                 {username || "HELLDIVER"}
               </p>
               <p className="text-[9px] font-bold tracking-widest uppercase text-white/35">
-                Max PNG/JPG/WebP · 2 MB
+                Max PNG/JPG/WebP Â· 2 MB
               </p>
             </div>
           </div>
@@ -307,7 +307,7 @@ const Auth = () => {
                 onChange={(e) => setFavorite(e.target.value)}
                 className="w-full bg-black/40 border border-white/20 px-3 py-3 text-white text-xs font-bold focus:outline-none focus:border-yellow-400 transition-all"
               >
-                <option value="">— none —</option>
+                <option value="">â€” none â€”</option>
                 {STRATAGEMS.map((s) => (
                   <option key={s.name} value={s.name}>
                     {s.name}
@@ -351,12 +351,12 @@ const Auth = () => {
               <div className="bg-black/40 border border-white/10 p-2.5">
                 <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Best score</span>
                 <span className="text-base font-black italic text-yellow-400">
-                  {best?.score ? best.score.toLocaleString() : "—"}
+                  {best?.score ? best.score.toLocaleString() : "â€”"}
                 </span>
               </div>
               <div className="bg-black/40 border border-white/10 p-2.5">
                 <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Best round</span>
-                <span className="text-base font-black italic text-yellow-400">{best?.level ?? "—"}</span>
+                <span className="text-base font-black italic text-yellow-400">{best?.level ?? "â€”"}</span>
               </div>
               <div className="bg-black/40 border border-white/10 p-2.5">
                 <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Runs</span>

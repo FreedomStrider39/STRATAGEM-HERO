@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -88,7 +88,7 @@ const ResetPassword = () => {
   };
 
   const shell = (children: React.ReactNode) => (
-    <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white flex items-start justify-center p-4 crt-screen">
       <div className="w-full max-w-md py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

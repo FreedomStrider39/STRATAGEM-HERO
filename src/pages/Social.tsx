@@ -141,7 +141,7 @@ const Social = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
+      <div className="page-scroll bg-[#0a0c0c] text-white flex items-center justify-center p-4 crt-screen">
         <div className="text-center space-y-6">
           <ShieldCheck className="w-16 h-16 text-yellow-400 mx-auto" />
           <h1 className="text-2xl font-black italic tracking-widest uppercase">Enrollment required</h1>
@@ -157,7 +157,7 @@ const Social = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen overflow-y-auto">
+    <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 border-b-2 border-yellow-400/30 pb-6 gap-4">
           <div className="flex items-center gap-3">
