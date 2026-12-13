@@ -29,6 +29,7 @@ class AudioManager {
   private bgm: HTMLAudioElement | null = null;
   private menuBgm: HTMLAudioElement | null = null;
   private menuFade: number | null = null;
+  private menuRequest = 0;
   private correctIndex = 0;
   private errorIndex = 0;
   private hitIndex = 0;
@@ -190,10 +191,15 @@ class AudioManager {
   async startMenuMusic(volume = 0.35): Promise<boolean> {
     const audio = this.menuBgm;
     if (!audio || !this.menuMusicEnabled) return false;
+
+    // Every start/stop bumps this, so a play() that resolves late cannot
+    // fade the music back in after the run has already begun.
+    const request = ++this.menuRequest;
     if (!audio.paused) return true;
 
     try {
       await audio.play();
+      if (request !== this.menuRequest) return false;
       this.fadeMenuTo(volume, 1200);
       return true;
     } catch {
@@ -206,6 +212,7 @@ class AudioManager {
     const audio = this.menuBgm;
     if (!audio) return;
 
+    this.menuRequest++;
     this.fadeMenuTo(0, fadeMs, () => {
       audio.pause();
       audio.currentTime = 0;

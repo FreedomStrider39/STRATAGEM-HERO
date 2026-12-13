@@ -29,6 +29,18 @@ export interface GameStats {
   maxCombo: number;
   accuracy: number;
   mistakes: number;
+  /** Stratagems completed this run. */
+  codesCalled: number;
+  /** Codes cleared without a single wrong arrow. */
+  perfectCodes: number;
+  /** Fastest completed code, in milliseconds. */
+  fastestCodeMs: number;
+  /** Average time per completed code, in milliseconds. */
+  avgCodeMs: number;
+  /** Correct arrows entered per minute. */
+  arrowsPerMinute: number;
+  /** Total correct arrows entered. */
+  arrowsEntered: number;
 }
 
 export const useStratagemGame = () => {
@@ -64,7 +76,13 @@ export const useStratagemGame = () => {
     totalScore: 0,
     maxCombo: 0,
     accuracy: 0,
-    mistakes: 0
+    mistakes: 0,
+    codesCalled: 0,
+    perfectCodes: 0,
+    fastestCodeMs: 0,
+    avgCodeMs: 0,
+    arrowsPerMinute: 0,
+    arrowsEntered: 0
   });
   
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,6 +91,9 @@ export const useStratagemGame = () => {
   const stratagemStartTimeRef = useRef<number>(0);
   const lastDisruptedRoundRef = useRef<number>(0);
   const lastTrumpCardRoundRef = useRef<number>(-10);
+  const callTimesRef = useRef<number[]>([]);
+  const perfectCodesRef = useRef(0);
+  const runStartRef = useRef<number>(0);
 
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
 
@@ -124,6 +145,9 @@ export const useStratagemGame = () => {
     setShowDisruptorDestroyed(false);
     lastDisruptedRoundRef.current = 1;
     lastTrumpCardRoundRef.current = -10;
+    callTimesRef.current = [];
+    perfectCodesRef.current = 0;
+    runStartRef.current = Date.now();
     stratagemStartTimeRef.current = Date.now();
     setActiveSequence(firstRound[0].sequence);
     setGameState("playing");
@@ -141,14 +165,28 @@ export const useStratagemGame = () => {
     const rBonus = level * LEVEL_BONUS;
     const pBonus = mistakesInGame === 0 ? PERFECT_BONUS : 0;
     const accuracy = totalInputs > 0 ? Math.round((correctInputs / totalInputs) * 100) : 0;
-    
+
+    const times = callTimesRef.current;
+    const fastest = times.length > 0 ? Math.min(...times) : 0;
+    const avg = times.length > 0 ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+
+    // Guard against a divide-by-zero on instantly-ended runs.
+    const minutes = Math.max((Date.now() - runStartRef.current) / 60000, 1 / 60);
+    const apm = Math.round(correctInputs / minutes);
+
     setStats({
       roundBonus: rBonus,
       perfectBonus: pBonus,
       totalScore: score + rBonus + pBonus,
       maxCombo: maxCombo,
       accuracy: accuracy,
-      mistakes: mistakesInGame
+      mistakes: mistakesInGame,
+      codesCalled: times.length,
+      perfectCodes: perfectCodesRef.current,
+      fastestCodeMs: fastest,
+      avgCodeMs: avg,
+      arrowsPerMinute: apm,
+      arrowsEntered: correctInputs
     });
   }, [level, mistakesInGame, score, maxCombo, totalInputs, correctInputs]);
 
@@ -230,6 +268,9 @@ export const useStratagemGame = () => {
         }
 
         const timeTaken = Date.now() - stratagemStartTimeRef.current;
+        callTimesRef.current.push(timeTaken);
+        if (errorsThisStratagem === 0) perfectCodesRef.current += 1;
+
         const complexityBonus = activeSequence.length * POINTS_PER_ARROW;
         const speedBonus = Math.max(
           0,

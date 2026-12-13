@@ -7,7 +7,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -48,9 +48,9 @@ const Game = () => {
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Start-screen anthem; stops automatically once a run begins.
+  // Start-screen anthem; only the menu (idle) plays it.
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMenuMusic } =
-    useMenuMusic(gameState === "idle" || gameState === "gameover");
+    useMenuMusic(gameState === "idle");
   
   const submissionTriggeredRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -477,6 +477,50 @@ const Game = () => {
                         <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Total Score</span>
                       </div>
                       <span className="text-xl md:text-4xl font-black text-yellow-400 italic text-glow-yellow leading-none">{stats.totalScore.toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  <div className="w-full max-w-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Activity size={12} className="text-yellow-400/60" />
+                      <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/35">Performance</span>
+                      <div className="flex-1 h-px bg-white/10" />
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Codes Called</span>
+                        <span className="text-base md:text-2xl font-black text-white italic">{stats.codesCalled}</span>
+                      </div>
+
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Perfect Codes</span>
+                        <span className="text-base md:text-2xl font-black text-emerald-400 italic">{stats.perfectCodes}</span>
+                      </div>
+
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Fastest Code</span>
+                        <span className="text-base md:text-2xl font-black text-yellow-400 italic">
+                          {stats.fastestCodeMs > 0 ? `${(stats.fastestCodeMs / 1000).toFixed(2)}s` : "—"}
+                        </span>
+                      </div>
+
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Avg / Code</span>
+                        <span className="text-base md:text-2xl font-black text-white italic">
+                          {stats.avgCodeMs > 0 ? `${(stats.avgCodeMs / 1000).toFixed(2)}s` : "—"}
+                        </span>
+                      </div>
+
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Arrows / Min</span>
+                        <span className="text-base md:text-2xl font-black text-cyan-400 italic">{stats.arrowsPerMinute}</span>
+                      </div>
+
+                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Arrows Entered</span>
+                        <span className="text-base md:text-2xl font-black text-white italic">{stats.arrowsEntered}</span>
+                      </div>
                     </div>
                   </div>
 
