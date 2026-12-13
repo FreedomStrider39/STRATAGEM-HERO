@@ -50,7 +50,7 @@ export const useStratagemGame = () => {
   const [disruptedLimit, setDisruptedLimit] = useState(0);
   const [showDisruptorDestroyed, setShowDisruptorDestroyed] = useState(false);
   const [activeSequence, setActiveSequence] = useState<Direction[]>([]);
-
+  
   const [missionQueue, setMissionQueue] = useState<Stratagem[]>([]);
   const [currentQueueIndex, setCurrentQueueIndex] = useState(0);
   const [isTrumpCard, setIsTrumpCard] = useState(false);
@@ -86,8 +86,8 @@ export const useStratagemGame = () => {
   };
 
   const getRoundSize = (lvl: number) => {
-    // Grows gently on a square-root curve: 4 at round 1, 6 at round 3,
-    // 9 at round 10, ~11 by round 20. No hard cap.
+    // Grows forever, but on a square-root curve: 4 at round 1, 6 at round 3,
+    // 9 at round 10, ~11 by round 20. Fast early, gently later, no hard cap.
     return 3 + Math.floor(1.9 * Math.sqrt(lvl));
   };
 
@@ -185,6 +185,7 @@ export const useStratagemGame = () => {
     setCurrentQueueIndex(0);
     setInputIndex(0);
     setErrorsThisStratagem(0);
+    // Reset timer to full for the new level
     setTimeLeft(MAX_TIME);
     stratagemStartTimeRef.current = Date.now();
     setGameState("playing");
@@ -244,6 +245,7 @@ export const useStratagemGame = () => {
         const points = Math.max(20, Math.floor((complexityBonus + speedBonus - errorPenalty) * multiplier));
         setScore(prev => prev + points);
         
+        // Time reward softens as levels get harder, but never disappears.
         const levelPenalty = Math.max(0, (level - 1) * TIME_REWARD_FALLOFF);
         const timeReward = Math.max(TIME_REWARD_FLOOR, BASE_TIME_REWARD - levelPenalty);
         setTimeLeft(prev => Math.min(prev + timeReward, MAX_TIME));
@@ -334,6 +336,8 @@ export const useStratagemGame = () => {
             setGameState("gameover");
             return 0;
           }
+          // Drain ramps with level, but gently enough that higher rounds stay
+          // winnable: ~1.2s/s at level 1 up to ~2.8s/s around level 10.
           const drainRate = DRAIN_BASE + level * DRAIN_PER_LEVEL;
           return prev - drainRate;
         });

@@ -86,10 +86,6 @@ const Game = () => {
     } finally {
       setIsProfileLoading(false);
     }
-
-    if (daily) {
-      setHighScore(Number(localStorage.getItem(`dailyBest:${daily.key}`) || 0));
-    }
   };
 
   useEffect(() => {
@@ -148,7 +144,7 @@ const Game = () => {
       await fetchGlobalRank(stats.totalScore > highScore ? stats.totalScore : highScore);
     } catch (err: any) {
       console.error("Score submission failed:", err);
-      toast.error(isDaily ? "DAILY BOARD OFFLINE - SCORE KEPT LOCALLY" : "FAILED TO UPLOAD INTEL");
+      toast.error("FAILED TO UPLOAD INTEL");
     } finally {
       setIsSubmitting(false);
     }
@@ -356,8 +352,6 @@ const Game = () => {
                         queue={missionQueue.slice(currentQueueIndex)}
                         isDisrupted={isDisrupted}
                         isTrumpCard={isTrumpCard}
-                        isMemory={isMemoryRound}
-                        memoryLocked={memoryLocked}
                         activeSequence={activeSequence}
                         round={level}
                         score={score}

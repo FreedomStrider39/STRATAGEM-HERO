@@ -13,8 +13,6 @@ interface StratagemDisplayProps {
   queue: Stratagem[];
   isDisrupted?: boolean;
   isTrumpCard?: boolean;
-  isMemory?: boolean;
-  memoryLocked?: boolean;
   activeSequence: Direction[];
   round: number;
   score: number;
@@ -81,8 +79,6 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
   queue,
   isDisrupted,
   isTrumpCard,
-  isMemory,
-  memoryLocked,
   activeSequence,
   round,
   score
@@ -163,46 +159,19 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
 
         {/* Arrows */}
         <div className={cn(
-          "flex flex-col items-center gap-2 w-full px-4 shrink-0",
-          isMemory && "py-2"
+          "flex flex-nowrap justify-center gap-1.5 md:gap-4 transition-transform duration-75 w-full px-4 overflow-x-auto no-scrollbar shrink-0",
+          isError && "animate-shake"
         )}>
-          {isMemory && (
-            <div className="flex items-center gap-2 text-cyan-300/80">
-              <span className="w-1.5 h-1.5 bg-cyan-300 animate-pulse" />
-              <span className="text-[8px] md:text-[10px] font-black tracking-[0.3em] uppercase">
-                Terminal recall {memoryLocked ? "— input from memory" : "— memorize this"}
-              </span>
-            </div>
-          )}
-
-          <div className={cn(
-            "flex flex-nowrap justify-center gap-1.5 md:gap-4 transition-all duration-75 overflow-x-auto no-scrollbar w-full",
-            isError && "animate-shake",
-            isMemory && "border-2 border-cyan-400/60 bg-cyan-400/[0.04] px-3 py-2 md:px-5 md:py-3 shadow-[0_0_25px_rgba(34,211,238,0.25)]"
-          )}>
-            {memoryLocked
-              ? activeSequence.map((dir, idx) => (
-                  <div
-                    key={`recall-${stratagem.name}-${idx}`}
-                    className={cn(
-                      "flex items-center justify-center flex-shrink-0 border border-cyan-400/30 bg-cyan-400/[0.06]",
-                      activeSequence.length > 7 ? "w-7 h-7 md:w-12 md:h-12" : "w-10 h-10 md:w-16 md:h-16"
-                    )}
-                  >
-                    <span className="text-cyan-400/40 text-[10px] md:text-sm font-black">?</span>
-                  </div>
-                ))
-              : activeSequence.map((dir, idx) => (
-                  <CustomArrow 
-                    key={`${stratagem.name}-${idx}`} 
-                    direction={dir} 
-                    completed={idx < currentIndex}
-                    isDisrupted={isDisrupted}
-                    isTrumpCard={isTrumpCard}
-                    compact={activeSequence.length > 7}
-                  />
-                ))}
-          </div>
+          {activeSequence.map((dir, idx) => (
+            <CustomArrow 
+              key={`${stratagem.name}-${idx}`} 
+              direction={dir} 
+              completed={idx < currentIndex}
+              isDisrupted={isDisrupted}
+              isTrumpCard={isTrumpCard}
+              compact={activeSequence.length > 7}
+            />
+          ))}
         </div>
       </div>
     </div>

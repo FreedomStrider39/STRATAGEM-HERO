@@ -3,12 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0c0c" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="Stratagem Hero 2" />
     <title>Stratagem Hero 2 - PC Edition</title>
-    <link rel="manifest" href="manifest.json" />
     <script>
       // Snapshot the URL before any module runs. Supabase strips the auth
       // tokens out of the fragment on startup, and the app still needs to know
@@ -20,19 +15,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      // Register the offline service worker so the game installs as a PWA and
-      // loads on repeat visits without hitting the network again.
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(
-          (registration) => {
-            console.log("SW registered:", registration.scope);
-          },
-          (error) => {
-            console.log("SW registration failed:", error);
-          }
-        );
-      }
-    </script>
   </body>
 </html>
