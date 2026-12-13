@@ -22,10 +22,13 @@ import startSfx from "../assets/audio/start.wav";
 import readySfx from "../assets/audio/ready.wav";
 import playingWav from "../assets/audio/playing.wav";
 import eagleStrikeSfx from "../assets/audio/eagle_strike.wav";
+import menuThemeMp3 from "../assets/audio/menu_theme.mp3";
 
 class AudioManager {
   private sounds: Record<string, HTMLAudioElement> = {};
   private bgm: HTMLAudioElement | null = null;
+  private menuBgm: HTMLAudioElement | null = null;
+  private menuFade: number | null = null;
   private correctIndex = 0;
   private errorIndex = 0;
   private hitIndex = 0;
@@ -66,6 +69,13 @@ class AudioManager {
     this.bgm = new Audio(playingWav);
     this.bgm.loop = true;
     this.bgm.volume = 0.4;
+
+    // Menu / start-screen music. Starts at 0 and fades in once it is allowed
+    // to play (browsers block audio until the user interacts with the page).
+    this.menuBgm = new Audio(menuThemeMp3);
+    this.menuBgm.loop = true;
+    this.menuBgm.volume = 0;
+    this.menuBgm.preload = "auto";
     
     this.initialized = true;
   }
@@ -120,6 +130,64 @@ class AudioManager {
     if (this.bgm) {
       this.bgm.volume = volume;
     }
+  }
+
+  private fadeMenuTo(target: number, durationMs: number, onDone?: () => void) {
+    const audio = this.menuBgm;
+    if (!audio) return;
+
+    if (this.menuFade !== null) {
+      window.clearInterval(this.menuFade);
+      this.menuFade = null;
+    }
+
+    const from = audio.volume;
+    const steps = Math.max(1, Math.round(durationMs / 50));
+    let step = 0;
+
+    this.menuFade = window.setInterval(() => {
+      step += 1;
+      const t = Math.min(1, step / steps);
+      audio.volume = Math.max(0, Math.min(1, from + (target - from) * t));
+
+      if (step >= steps) {
+        window.clearInterval(this.menuFade!);
+        this.menuFade = null;
+        onDone?.();
+      }
+    }, 50);
+  }
+
+  /**
+   * Start the start-screen music. Resolves false when the browser blocked
+   * playback because the page hasn't been interacted with yet.
+   */
+  async startMenuMusic(volume = 0.35): Promise<boolean> {
+    const audio = this.menuBgm;
+    if (!audio) return false;
+
+    try {
+      await audio.play();
+      this.fadeMenuTo(volume, 1200);
+      return true;
+    } catch {
+      audio.volume = 0;
+      return false;
+    }
+  }
+
+  stopMenuMusic(fadeMs = 700) {
+    const audio = this.menuBgm;
+    if (!audio) return;
+
+    this.fadeMenuTo(0, fadeMs, () => {
+      audio.pause();
+      audio.currentTime = 0;
+    });
+  }
+
+  isMenuMusicPlaying() {
+    return Boolean(this.menuBgm && !this.menuBgm.paused);
   }
 
   playStart() {

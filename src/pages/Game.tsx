@@ -8,7 +8,7 @@ import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
 import { MadeWithDyad } from "@/components/made-with-dyad";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -48,6 +48,10 @@ const Game = () => {
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [musicOn, setMusicOn] = useState(
+    () => typeof window === "undefined" || localStorage.getItem("menuMusic") !== "off"
+  );
+  const [musicBlocked, setMusicBlocked] = useState(false);
   
   const submissionTriggeredRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -157,6 +161,47 @@ const Game = () => {
     }
   }, [gameState, user, stats.totalScore]);
 
+  // Menu music: plays on the start screen, stops as soon as the run begins.
+  useEffect(() => {
+    if (gameState !== "idle") {
+      audioManager.stopMenuMusic();
+      return;
+    }
+
+    if (!musicOn) {
+      audioManager.stopMenuMusic();
+      return;
+    }
+
+    let alive = true;
+    audioManager.startMenuMusic().then((started) => {
+      if (alive) setMusicBlocked(!started);
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [gameState, musicOn]);
+
+  useEffect(() => {
+    return () => {
+      audioManager.stopMenuMusic(0);
+    };
+  }, []);
+
+  const toggleMenuMusic = () => {
+    const next = !musicOn;
+    setMusicOn(next);
+    localStorage.setItem("menuMusic", next ? "on" : "off");
+
+    if (next) {
+      audioManager.startMenuMusic().then((started) => setMusicBlocked(!started));
+    } else {
+      audioManager.stopMenuMusic();
+      setMusicBlocked(false);
+    }
+  };
+
   useEffect(() => {
     const handleGlobalInput = (e: any) => {
       const target = e.target as HTMLElement;
@@ -177,7 +222,6 @@ const Game = () => {
       window.removeEventListener("touchstart", handleGlobalInput);
     };
   }, [gameState, startGame]);
-
   if (authLoading || isProfileLoading) {
     return (
       <div className="fixed inset-0 bg-[#0a0c0c] flex items-center justify-center">
@@ -252,6 +296,16 @@ const Game = () => {
                       <Link to="/stats" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
                         <BarChart3 size={12} className="md:w-5 md:h-5" /> Stats
                       </Link>
+                      <button
+                        onClick={toggleMenuMusic}
+                        title={musicOn ? "Mute start-screen music" : "Play start-screen music"}
+                        className={`text-[10px] md:text-sm font-bold flex items-center gap-1 transition-colors uppercase ${
+                          musicBlocked ? "text-yellow-400 animate-pulse" : "text-white/40 hover:text-yellow-400"
+                        }`}
+                      >
+                        {musicOn ? <Volume2 size={12} className="md:w-5 md:h-5" /> : <VolumeX size={12} className="md:w-5 md:h-5" />}
+                        {musicBlocked ? "Enable Audio" : musicOn ? "Audio" : "Muted"}
+                      </button>
                       <button 
                         onClick={() => signOut().then(() => navigate("/"))}
                         className="text-[10px] md:text-sm font-bold text-red-500/60 hover:text-red-500 flex items-center gap-1 transition-colors uppercase"
