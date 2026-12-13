@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import { Link } from "react-router-dom";
@@ -46,7 +46,19 @@ const Terms = () => {
 
           <section className="space-y-3">
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">
-              3. Free to play, never sold
+              3. Original code
+            </h2>
+            <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
+              Stratagem Hero 2 is built from scratch. Its code, design and features are original
+              work written for this project â€” no code from Helldivers 2 or Arrowhead Game Studios
+              is used. Only the Helldivers names, stratagem data, icons, music and sounds belong
+              to their original owners.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">
+              4. Free to play, never sold
             </h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               This project is provided free of charge, with no ads, purchases, subscriptions or
@@ -57,7 +69,7 @@ const Terms = () => {
 
           <section className="space-y-3">
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">
-              4. Acceptable use
+              5. Acceptable use
             </h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               Do not copy, redistribute, or republish the source code or bundled assets without
@@ -68,7 +80,7 @@ const Terms = () => {
 
           <section className="space-y-3">
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">
-              5. No warranty
+              6. No warranty
             </h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               The project is provided "as is", without warranty of any kind. Availability,
