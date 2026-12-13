@@ -15,6 +15,7 @@ import Terms from "./pages/Terms";
 import Index from "./pages/Index";
 import Encyclopedia from "./pages/Encyclopedia";
 import ResetPassword from "./pages/ResetPassword";
+import Daily from "./pages/Daily";
 
 const queryClient = new QueryClient();
 
@@ -72,6 +73,7 @@ const App = () => {
               <Route path="/login" element={<Login />} />
               <Route path="/game" element={<Game />} />
               <Route path="/stats" element={<Stats />} />
+              <Route path="/daily" element={<Daily />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<Privacy />} />

@@ -1,0 +1,45 @@
+{
+  "name": "Stratagem Hero 2",
+  "short_name": "Stratagem Hero",
+  "description": "Helldivers 2 stratagem calling trainer — beat the clock, enter the codes.",
+  "start_url": "/STRATAGEM-HERO/?source=pwa",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0c0c",
+  "theme_color": "#facc15",
+  "id": "/",
+  "icons": [
+    {
+      "src": "/STRATAGEM-HERO/favicon.ico",
+      "sizes": "48x48 256x256",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/STRATAGEM-HERO/favicon.ico",
+      "sizes": "512x512",
+      "type": "image/x-icon",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/STRATAGEM-HERO/favicon.ico",
+      "sizes": "390x844",
+      "type": "image/x-icon",
+      "form_factor": "narrow",
+      "label": "Welcome screen"
+    },
+    {
+      "src": "/STRATAGEM-HERO/favicon.ico",
+      "sizes": "1280x720",
+      "type": "image/x-icon",
+      "form_factor": "wide",
+      "label": "Game in progress"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "arc": {
+    "tla": "SH2",
+    "tla_color": "#facc15"
+  }
+}
