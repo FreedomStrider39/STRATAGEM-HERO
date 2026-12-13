@@ -2,10 +2,22 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { STRATAGEMS, Direction, Stratagem } from "@/data/stratagems";
 import { audioManager } from "@/utils/audio";
 
-const INITIAL_TIME = 40; 
-const MAX_TIME = 40; 
+const INITIAL_TIME = 45;
+const MAX_TIME = 45;
 const BREAK_DURATION = 4;
-const BASE_TIME_REWARD = 1.2; 
+const BASE_TIME_REWARD = 1.6;
+const TIME_REWARD_FALLOFF = 0.04;
+const TIME_REWARD_FLOOR = 0.6;
+const DRAIN_BASE = 0.1;
+const DRAIN_PER_LEVEL = 0.018;
+const POINTS_PER_ARROW = 25;
+const SPEED_BONUS_WINDOW_MS = 3000;
+const SPEED_BONUS_DIVISOR = 15;
+const ERROR_PENALTY = 25;
+const MAX_COMBO_MULTIPLIER = 2.5;
+const LEVEL_BONUS = 150;
+const PERFECT_BONUS = 1000;
+const TRUMP_CARD_POINTS = 2500;
 const DISRUPTOR_REFRESH_MS = 2500;
 const TRUMP_CARD_COOLDOWN = 5; 
 const STRUGGLE_THRESHOLD = 3; 
@@ -74,7 +86,9 @@ export const useStratagemGame = () => {
   };
 
   const getRoundSize = (lvl: number) => {
-    return 3 + lvl;
+    // Grows with the level, then plateaus: past 9 stratagems a single round is
+    // already a marathon, and difficulty keeps ramping through the timer drain.
+    return Math.min(3 + lvl, 9);
   };
 
   const generateRound = (size: number) => {
@@ -124,8 +138,8 @@ export const useStratagemGame = () => {
   };
 
   const calculateFinalStats = useCallback(() => {
-    const rBonus = level * 50;
-    const pBonus = mistakesInGame === 0 ? 500 : 0;
+    const rBonus = level * LEVEL_BONUS;
+    const pBonus = mistakesInGame === 0 ? PERFECT_BONUS : 0;
     const accuracy = totalInputs > 0 ? Math.round((correctInputs / totalInputs) * 100) : 0;
     
     setStats({
@@ -210,27 +224,30 @@ export const useStratagemGame = () => {
         
         if (isTrumpCard) {
           audioManager.playEagleStrike();
-          setScore(prev => prev + 1000);
+          setScore(prev => prev + TRUMP_CARD_POINTS);
           setGameState("strike");
           return;
         }
 
         const timeTaken = Date.now() - stratagemStartTimeRef.current;
-        const complexityBonus = activeSequence.length * 12;
-        const speedBonus = Math.max(0, Math.floor((2500 - timeTaken) / 50));
-        const errorPenalty = errorsThisStratagem * 15;
+        const complexityBonus = activeSequence.length * POINTS_PER_ARROW;
+        const speedBonus = Math.max(
+          0,
+          Math.floor((SPEED_BONUS_WINDOW_MS - timeTaken) / SPEED_BONUS_DIVISOR)
+        );
+        const errorPenalty = errorsThisStratagem * ERROR_PENALTY;
         
         const currentCombo = errorsThisStratagem === 0 ? combo + 1 : 0;
         setCombo(currentCombo);
         if (currentCombo > maxCombo) setMaxCombo(currentCombo);
         
-        const multiplier = 1 + (currentCombo * 0.1);
-        const points = Math.max(5, Math.floor((complexityBonus + speedBonus - errorPenalty) * multiplier));
+        const multiplier = Math.min(MAX_COMBO_MULTIPLIER, 1 + currentCombo * 0.1);
+        const points = Math.max(20, Math.floor((complexityBonus + speedBonus - errorPenalty) * multiplier));
         setScore(prev => prev + points);
         
-        // Time reward decreases slightly as level increases
-        const levelPenalty = Math.max(0, (level - 1) * 0.05);
-        const timeReward = Math.max(0.4, BASE_TIME_REWARD - levelPenalty);
+        // Time reward softens as levels get harder, but never disappears.
+        const levelPenalty = Math.max(0, (level - 1) * TIME_REWARD_FALLOFF);
+        const timeReward = Math.max(TIME_REWARD_FLOOR, BASE_TIME_REWARD - levelPenalty);
         setTimeLeft(prev => Math.min(prev + timeReward, MAX_TIME));
         
         const nextQueueIdx = currentQueueIndex + 1;
@@ -319,8 +336,9 @@ export const useStratagemGame = () => {
             setGameState("gameover");
             return 0;
           }
-          // Ramping up the drain rate more significantly per level
-          const drainRate = 0.12 + (level * 0.025);
+          // Drain ramps with level, but gently enough that higher rounds stay
+          // winnable: ~1.2s/s at level 1 up to ~2.8s/s around level 10.
+          const drainRate = DRAIN_BASE + level * DRAIN_PER_LEVEL;
           return prev - drainRate;
         });
       }, 100);

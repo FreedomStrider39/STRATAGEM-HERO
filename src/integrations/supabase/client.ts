@@ -10,15 +10,38 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
  * Supabase returns recovery links with the tokens in the URL fragment
  * (`#access_token=...&type=recovery`). This app uses a hash router, so that
  * fragment would otherwise be interpreted as a route and the tokens lost.
- * We snapshot the URL at module load - before supabase-js consumes and clears
- * it - so the app can still route the user to the reset screen afterwards.
+ * We snapshot the URL in index.html before any module runs, because
+ * supabase-js strips those tokens as soon as it initialises.
  */
-const initialUrl = typeof window === "undefined" ? null : new URL(window.location.href);
+declare global {
+  interface Window {
+    __INITIAL_URL__?: { hash: string; search: string };
+  }
+}
+
+const initialUrl =
+  typeof window === "undefined"
+    ? null
+    : window.__INITIAL_URL__ ?? { hash: window.location.hash, search: window.location.search };
 const initialFragment = `${initialUrl?.hash ?? ""}${initialUrl?.search ?? ""}`;
 
-/** The page was opened from a "reset your password" email link (valid or stale). */
-export const isRecoveryLink =
+/**
+ * Whether a recovery link was used to open this page.
+ *
+ * One-shot on purpose: the flag is consumed as soon as the app routes the user
+ * to the reset screen, otherwise every later navigation would bounce straight
+ * back to it (a redirect loop after the password is changed).
+ */
+let recoveryLinkPending =
   /(^|[#&?])type=recovery/.test(initialFragment) || /otp_expired/.test(initialFragment);
+
+/** True until the recovery screen has been shown once. */
+export const hasRecoveryLink = () => recoveryLinkPending;
+
+/** Mark the recovery link as handled so it cannot redirect again. */
+export const consumeRecoveryLink = () => {
+  recoveryLinkPending = false;
+};
 
 /** The recovery link was already used, or has expired. */
 export const isRecoveryLinkExpired =

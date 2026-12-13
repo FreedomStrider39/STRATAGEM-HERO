@@ -7,7 +7,6 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { MadeWithDyad } from "@/components/made-with-dyad";
 import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
@@ -496,7 +495,7 @@ const Game = () => {
                       </motion.p>
                       
                       <button 
-                        onClick={() => window.location.reload()}
+                        onClick={abortGame}
                         className="w-full bg-white/5 border border-white/20 py-3 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[10px] md:text-xs font-black tracking-[0.2em] uppercase flex items-center justify-center gap-2"
                       >
                         Main Menu
@@ -507,10 +506,6 @@ const Game = () => {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
-
-        <div className="absolute bottom-1 md:bottom-4 left-0 right-0 flex justify-center z-[60] opacity-20 scale-[0.25] md:scale-50">
-          <MadeWithDyad />
         </div>
       </div>
     </div>

@@ -4,7 +4,6 @@ import React from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
 import { Shield, FileText, LogIn, Volume2, VolumeX } from "lucide-react";
-import { MadeWithDyad } from "@/components/made-with-dyad";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 
@@ -108,10 +107,6 @@ const Welcome = () => {
             </p>
           </motion.div>
         </motion.div>
-
-        <div className="absolute bottom-1 md:bottom-4 left-0 right-0 flex justify-center z-[60] opacity-20 scale-[0.25] md:scale-50">
-          <MadeWithDyad />
-        </div>
       </div>
     </div>
   );

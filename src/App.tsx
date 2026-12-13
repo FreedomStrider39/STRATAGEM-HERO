@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { AuthProvider } from "./components/AuthProvider";
-import { isRecoveryLink } from "./integrations/supabase/client";
+import { hasRecoveryLink, consumeRecoveryLink } from "./integrations/supabase/client";
 import Game from "./pages/Game";
 import Stats from "./pages/Stats";
 import Login from "./pages/Login";
@@ -31,12 +31,30 @@ const RecoveryGate = () => {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    if (isRecoveryLink && pathname !== "/reset-password") {
+    if (!hasRecoveryLink()) return;
+
+    // One-shot: consume before navigating, or every later route change would
+    // be forced back here (the redirect loop after changing the password).
+    consumeRecoveryLink();
+
+    if (pathname !== "/reset-password") {
       navigate("/reset-password", { replace: true });
     }
   }, [pathname, navigate]);
 
   return null;
+};
+
+/**
+ * Catch-all for unknown routes.
+ *
+ * A recovery link's token fragment (`#access_token=...`) reaches the router as
+ * a bogus path. RecoveryGate owns that case, so stay out of its way instead of
+ * racing it back to the welcome page.
+ */
+const UnknownRoute = () => {
+  if (hasRecoveryLink()) return null;
+  return <Navigate to="/" replace />;
 };
 
 const App = () => {
@@ -59,10 +77,7 @@ const App = () => {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/intel" element={<Encyclopedia />} />
-              <Route
-                path="*"
-                element={<Navigate to={isRecoveryLink ? "/reset-password" : "/"} replace />}
-              />
+              <Route path="*" element={<UnknownRoute />} />
             </Routes>
           </HashRouter>
         </TooltipProvider>

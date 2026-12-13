@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Stratagem Hero 2 - PC Edition</title>
+    <script>
+      // Snapshot the URL before any module runs. Supabase strips the auth
+      // tokens out of the fragment on startup, and the app still needs to know
+      // that a password-reset link was used.
+      window.__INITIAL_URL__ = { hash: location.hash, search: location.search };
+    </script>
   </head>
 
   <body>
