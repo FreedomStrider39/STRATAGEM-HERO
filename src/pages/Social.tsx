@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   Clock,
   Trash2,
+  Settings,
+  UserCircle,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
@@ -22,6 +24,7 @@ import {
   FriendEntry,
   Profile,
   fetchFriends,
+  fetchProfileById,
   removeFriendship,
   respondToRequest,
   searchProfiles,
@@ -36,15 +39,22 @@ const Social = () => {
   const [results, setResults] = useState<Profile[]>([]);
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [me, setMe] = useState<Profile | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
       setFriends([]);
+      setMe(null);
       setLoading(false);
       return;
     }
     try {
-      setFriends(await fetchFriends(user.id));
+      const [entries, myProfile] = await Promise.all([
+        fetchFriends(user.id),
+        fetchProfileById(user.id),
+      ]);
+      setFriends(entries);
+      setMe(myProfile);
     } catch (err) {
       console.error("Friends load failed:", err);
       toast.error("COULD NOT LOAD FRIENDS");
@@ -173,10 +183,18 @@ const Social = () => {
           </div>
           <div className="flex items-center gap-3 self-start md:self-auto">
             <Link
-              to="/auth"
-              className="border border-white/10 text-white/50 px-4 py-2 font-black tracking-widest text-xs uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-colors"
+              to={me?.username ? `/u/${encodeURIComponent(me.username)}` : "/auth"}
+              className="flex items-center gap-2 border border-white/10 text-white/50 px-4 py-2 font-black tracking-widest text-xs uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-colors"
             >
-              My profile
+              <UserCircle size={14} /> My profile
+            </Link>
+            <Link
+              to="/auth"
+              title="Edit profile"
+              aria-label="Edit profile"
+              className="p-2.5 border border-white/10 text-white/40 hover:text-yellow-400 hover:border-yellow-400/50 transition-colors"
+            >
+              <Settings size={14} />
             </Link>
             <Link
               to="/"

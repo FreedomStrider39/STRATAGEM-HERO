@@ -7,7 +7,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Settings } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -262,8 +262,22 @@ const Game = () => {
                       <div className="flex flex-col items-start">
                         <div className="flex items-center gap-2">
                           <span className="text-white text-sm md:text-2xl font-black italic tracking-widest uppercase">{username}</span>
-                          <Link to="/auth" className="text-yellow-400/40 hover:text-yellow-400 transition-colors">
-                            <Edit2 size={14} className="md:w-5 md:h-5" />
+                          {user && (
+                            <Link
+                              to={`/u/${encodeURIComponent(username)}`}
+                              title="View profile"
+                              className="text-yellow-400/40 hover:text-yellow-400 transition-colors"
+                            >
+                              <UserIcon size={14} className="md:w-5 md:h-5" />
+                            </Link>
+                          )}
+                          <Link
+                            to="/auth"
+                            title="Edit profile"
+                            aria-label="Edit profile"
+                            className="text-yellow-400/40 hover:text-yellow-400 transition-colors"
+                          >
+                            <Settings size={14} className="md:w-5 md:h-5" />
                           </Link>
                         </div>
                         <span className="text-yellow-400 text-[10px] md:text-sm font-black tracking-widest uppercase italic">{getRank(highScore)}</span>
@@ -280,6 +294,14 @@ const Game = () => {
                       <Link to="/social" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
                         <Users size={12} className="md:w-5 md:h-5" /> Social
                       </Link>
+                      {user && (
+                        <Link
+                          to={`/u/${encodeURIComponent(username)}`}
+                          className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
+                        >
+                          <UserIcon size={12} className="md:w-5 md:h-5" /> Profile
+                        </Link>
+                      )}
                       <button
                         onClick={toggleMenuMusic}
                         title={musicOn ? "Mute start-screen music" : "Play start-screen music"}

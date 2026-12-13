@@ -115,6 +115,17 @@ export async function fetchProfileByUsername(username: string): Promise<Profile 
   return data ?? null;
 }
 
+export async function fetchProfileById(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(PROFILE_FIELDS)
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ?? null;
+}
+
 export async function fetchPlayerStats(userId: string): Promise<PlayerStats | null> {
   const { data, error } = await supabase
     .from("player_stats")
