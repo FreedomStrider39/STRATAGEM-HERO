@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -33,6 +33,15 @@ import {
   sendFriendRequest,
 } from "@/lib/social";
 import { toast } from "sonner";
+
+const formatDuration = (seconds: number) => {
+  if (!seconds) return "—";
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
+};
 
 const StatCard = ({
   label,
@@ -238,7 +247,7 @@ const Profile = () => {
                           month: "short",
                           year: "numeric",
                         })
-                      : "â€”"}
+                      : "—"}
                   </span>
                 </div>
               </div>
@@ -294,7 +303,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Request pending â€” cancel
+                    Request pending — cancel
                   </button>
                 )}
                 {friendship?.status === "accepted" && (
@@ -303,7 +312,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Friends â€” remove
+                    Friends — remove
                   </button>
                 )}
               </div>
@@ -319,17 +328,17 @@ const Profile = () => {
           </div>
         </motion.div>
 
-        {/* Best run */}
+        {/* Lifetime stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-4">
           <StatCard
             label="Best score"
-            value={best?.score ? best.score.toLocaleString() : "â€”"}
+            value={best?.score ? best.score.toLocaleString() : "—"}
             icon={<Trophy size={11} />}
             accent="text-yellow-400"
           />
           <StatCard
             label="Best round"
-            value={best?.level ?? "â€”"}
+            value={Math.max(best?.level ?? 0, stats?.best_round ?? 0) || "—"}
             icon={<Target size={11} />}
             accent="text-yellow-400"
           />
@@ -364,11 +373,38 @@ const Profile = () => {
             accent="text-emerald-400"
           />
           <StatCard
-            label="Rank"
-            value={getRank(best?.score ?? 0)}
-            icon={<Trophy size={11} />}
+            label="Perfect runs"
+            value={stats?.perfect_runs ?? 0}
+            icon={<ShieldCheck size={11} />}
+            accent="text-emerald-400"
+          />
+          <StatCard
+            label="Jammers destroyed"
+            value={stats?.disruptors_destroyed ?? 0}
+            icon={<Zap size={11} />}
+            accent="text-purple-400"
+          />
+          <StatCard
+            label="500kg deployed"
+            value={stats?.trump_cards ?? 0}
+            icon={<Target size={11} />}
+            accent="text-red-400"
+          />
+          <StatCard
+            label="Fastest code"
+            value={
+              stats?.fastest_code_ms
+                ? `${(stats.fastest_code_ms / 1000).toFixed(2)}s`
+                : "—"
+            }
+            icon={<Zap size={11} />}
             accent="text-yellow-400"
-            valueClass="text-sm md:text-lg"
+          />
+          <StatCard
+            label="Time played"
+            value={formatDuration(stats?.playtime_seconds ?? 0)}
+            icon={<Activity size={11} />}
+            accent="text-white"
           />
         </div>
       </div>

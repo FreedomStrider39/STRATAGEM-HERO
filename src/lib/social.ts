@@ -20,6 +20,12 @@ export interface PlayerStats {
   arrows: number;
   best_combo: number;
   perfect_codes: number;
+  disruptors_destroyed: number;
+  trump_cards: number;
+  perfect_runs: number;
+  best_round: number;
+  fastest_code_ms: number;
+  playtime_seconds: number;
 }
 
 export interface FriendEntry {
@@ -112,7 +118,9 @@ export async function fetchProfileByUsername(username: string): Promise<Profile 
 export async function fetchPlayerStats(userId: string): Promise<PlayerStats | null> {
   const { data, error } = await supabase
     .from("player_stats")
-    .select("user_id, runs, codes, arrows, best_combo, perfect_codes")
+    .select(
+      "user_id, runs, codes, arrows, best_combo, perfect_codes, disruptors_destroyed, trump_cards, perfect_runs, best_round, fastest_code_ms, playtime_seconds"
+    )
     .eq("user_id", userId)
     .maybeSingle();
 

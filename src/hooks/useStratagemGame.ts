@@ -43,6 +43,12 @@ export interface GameStats {
   arrowsPerMinute: number;
   /** Total correct arrows entered. */
   arrowsEntered: number;
+  /** Cognitive disruptors (jammers) destroyed. */
+  disruptorsDestroyed: number;
+  /** 500kg trump-card rescues used. */
+  trumpCards: number;
+  /** Seconds spent in the run. */
+  playtimeSeconds: number;
 }
 
 export const useStratagemGame = () => {
@@ -85,7 +91,10 @@ export const useStratagemGame = () => {
     fastestCodeName: "",
     avgCodeMs: 0,
     arrowsPerMinute: 0,
-    arrowsEntered: 0
+    arrowsEntered: 0,
+    disruptorsDestroyed: 0,
+    trumpCards: 0,
+    playtimeSeconds: 0
   });
   
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,6 +106,8 @@ export const useStratagemGame = () => {
   const callTimesRef = useRef<number[]>([]);
   const perfectCodesRef = useRef(0);
   const fastestRef = useRef<{ ms: number; name: string } | null>(null);
+  const disruptorsRef = useRef(0);
+  const trumpCardsRef = useRef(0);
   const runStartRef = useRef<number>(0);
 
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
@@ -152,6 +163,8 @@ export const useStratagemGame = () => {
     callTimesRef.current = [];
     perfectCodesRef.current = 0;
     fastestRef.current = null;
+    disruptorsRef.current = 0;
+    trumpCardsRef.current = 0;
     runStartRef.current = Date.now();
     stratagemStartTimeRef.current = Date.now();
     setActiveSequence(firstRound[0].sequence);
@@ -192,7 +205,10 @@ export const useStratagemGame = () => {
       fastestCodeName: fastestRef.current?.name ?? "",
       avgCodeMs: avg,
       arrowsPerMinute: apm,
-      arrowsEntered: correctInputs
+      arrowsEntered: correctInputs,
+      disruptorsDestroyed: disruptorsRef.current,
+      trumpCards: trumpCardsRef.current,
+      playtimeSeconds: Math.round((Date.now() - runStartRef.current) / 1000)
     });
   }, [level, mistakesInGame, score, maxCombo, totalInputs, correctInputs]);
 
@@ -268,6 +284,7 @@ export const useStratagemGame = () => {
         
         if (isTrumpCard) {
           audioManager.playEagleStrike();
+          trumpCardsRef.current += 1;
           setScore(prev => prev + TRUMP_CARD_POINTS);
           setGameState("strike");
           return;
@@ -314,6 +331,7 @@ export const useStratagemGame = () => {
             nextIsDisrupted = false;
             setIsDisrupted(false);
             setShowDisruptorDestroyed(true);
+            disruptorsRef.current += 1;
             setTimeLeft(prev => Math.min(prev + 2.0, MAX_TIME)); 
             audioManager.playSuccess();
             setTimeout(() => setShowDisruptorDestroyed(false), 3000);

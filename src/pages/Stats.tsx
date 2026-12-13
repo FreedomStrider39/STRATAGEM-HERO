@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -174,8 +174,8 @@ const Stats = () => {
         ) : entries.length === 0 ? (
           <div className="border border-white/10 bg-white/[0.02] p-8 text-center text-white/40 text-xs font-bold tracking-widest uppercase">
             {scope === "friends"
-              ? "No friends on the board yet â€” add some in Social"
-              : "No runs logged yet â€” be the first"}
+              ? "No friends on the board yet — add some in Social"
+              : "No runs logged yet — be the first"}
           </div>
         ) : (
           <div className="space-y-2">

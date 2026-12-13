@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import { Link } from "react-router-dom";
@@ -33,7 +33,7 @@ const Privacy = () => {
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               Your username, rank, best score and profile page are visible to other players, and
               appear on the global and friends leaderboards. Uploaded avatars and banners are
-              stored in public storage buckets â€” anyone with the link can view them. Do not upload
+              stored in public storage buckets — anyone with the link can view them. Do not upload
               anything you want to keep private.
             </p>
           </section>

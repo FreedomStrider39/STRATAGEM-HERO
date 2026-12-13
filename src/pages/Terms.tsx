@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import { Link } from "react-router-dom";
@@ -50,7 +50,7 @@ const Terms = () => {
             </h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               Stratagem Hero 2 is built from scratch. Its code, design and features are original
-              work written for this project â€” no code from Helldivers 2 or Arrowhead Game Studios
+              work written for this project — no code from Helldivers 2 or Arrowhead Game Studios
               is used. Only the Helldivers names, stratagem data, icons, music and sounds belong
               to their original owners.
             </p>

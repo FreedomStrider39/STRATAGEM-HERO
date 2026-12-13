@@ -171,6 +171,12 @@ const Game = () => {
         p_arrows: stats.arrowsEntered,
         p_best_combo: stats.maxCombo,
         p_perfect_codes: stats.perfectCodes,
+        p_disruptors: stats.disruptorsDestroyed,
+        p_trump_cards: stats.trumpCards,
+        p_perfect_run: stats.mistakes === 0 ? 1 : 0,
+        p_best_round: level,
+        p_fastest_ms: stats.fastestCodeMs,
+        p_playtime: stats.playtimeSeconds,
       })
       .then(({ error }) => {
         if (error) console.debug("record_run skipped:", error.message);

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -167,7 +167,7 @@ const Social = () => {
                 Social
               </h1>
               <p className="text-[10px] md:text-xs font-bold tracking-[0.25em] text-white/40 uppercase mt-1">
-                Squad roster Â· {accepted.length} contact{accepted.length === 1 ? "" : "s"}
+                Squad roster · {accepted.length} contact{accepted.length === 1 ? "" : "s"}
               </p>
             </div>
           </div>
@@ -349,7 +349,7 @@ const Social = () => {
 
               {accepted.length === 0 ? (
                 <p className="text-[10px] font-bold tracking-widest uppercase text-white/25 border border-white/10 bg-white/[0.02] px-4 py-3">
-                  Your squad is empty â€” search a username above
+                  Your squad is empty — search a username above
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
