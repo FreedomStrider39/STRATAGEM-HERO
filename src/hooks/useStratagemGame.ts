@@ -215,7 +215,13 @@ export const useStratagemGame = (mode: GameModeOptions = {}) => {
     const firstString = generateRandomSequence(initialLength);
 
     setTimeLeft(timeLimit);
-    setMissionQueue([] as Stratagem[]);
+    // A dummy stratagem entry keeps the display alive; arrows come from activeSequence.
+    setMissionQueue([{
+      name: "",
+      iconUrl: "",
+      category: "Orbital",
+      sequence: firstString
+    } as unknown as Stratagem]);
     setCurrentQueueIndex(0);
     setInputIndex(0);
     stratagemStartTimeRef.current = Date.now();
