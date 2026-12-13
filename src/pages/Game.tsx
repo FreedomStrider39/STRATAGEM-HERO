@@ -22,7 +22,7 @@ const Game = () => {
   const { user, signOut, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
 
-  const dailyParam = searchParams.get("daily");
+  const dailyParam = searchParams.get("timeattack");
   const dailyKey = isValidDailyKey(dailyParam) ? dailyParam : null;
   const daily = dailyKey ? getDailyChallenge(dailyKey) : null;
   const isDaily = Boolean(daily);

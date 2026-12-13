@@ -14,39 +14,11 @@ export interface DailyVariant {
  */
 export const DAILY_VARIANTS: DailyVariant[] = [
   {
-    id: "sudden-storm",
-    name: "Sudden Storm",
-    tagline: "The clock is the enemy.",
-    rules: ["35 second clock", "+35% timer drain", "Weaker time rewards"],
-    options: { timer: 35, drainMultiplier: 1.35, timeRewardMultiplier: 0.8 },
-  },
-  {
-    id: "fog-of-war",
-    name: "Fog of War",
-    tagline: "Look once. Then trust your memory.",
-    rules: ["38 second clock", "Terminal recall on 45% of rounds", "+15% timer drain"],
-    options: { timer: 38, drainMultiplier: 1.15, memoryChance: 0.45 },
-  },
-  {
-    id: "long-haul",
-    name: "Long Haul",
-    tagline: "Only the long codes. No warm-ups.",
-    rules: ["38 second clock", "Only stratagems with 6+ arrows", "+20% timer drain"],
-    options: { timer: 38, drainMultiplier: 1.2, longCodesOnly: true },
-  },
-  {
-    id: "no-mercy",
-    name: "No Mercy",
-    tagline: "There is no 500kg rescue today.",
-    rules: ["36 second clock", "No trump-card mercy", "+30% timer drain"],
-    options: { timer: 36, drainMultiplier: 1.3, timeRewardMultiplier: 0.85, allowTrumpCard: false },
-  },
-  {
-    id: "cold-start",
-    name: "Cold Start",
-    tagline: "Straight into the fire.",
-    rules: ["32 second clock", "Terminal recall on 30% of rounds", "+25% timer drain"],
-    options: { timer: 32, drainMultiplier: 1.25, memoryChance: 0.3, timeRewardMultiplier: 0.9 },
+    id: "time-attack",
+    name: "Time Attack",
+    tagline: "Pure random arrows — how far can you go?",
+    rules: ["Completely random arrow strings", "Strings grow longer every round", "Drain ramps up as you last longer", "No stratagem codes — arrows only"],
+    options: { timer: 45, drainMultiplier: 1.1, timeRewardMultiplier: 0.85, timeAttack: true },
   },
 ];
 

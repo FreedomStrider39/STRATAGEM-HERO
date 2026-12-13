@@ -17,7 +17,12 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { getRank } from "@/data/stratagems";
-import { formatDailyKey, getDailyChallenge, getDailyKey, isValidDailyKey } from "@/lib/daily";
+import {
+  formatDailyKey,
+  getDailyChallenge,
+  getDailyKey,
+  isValidDailyKey,
+} from "@/lib/daily";
 
 interface DailyRow {
   user_id: string;
@@ -54,7 +59,6 @@ const Daily = () => {
 
         if (cancelled) return;
 
-        // A missing table (PGRST205) just means the SQL setup has not been run.
         if (error) {
           if (error.code === "PGRST205" || error.code === "42P01" || error.message?.includes("does not exist")) {
             setBoardAvailable(false);
@@ -107,7 +111,7 @@ const Daily = () => {
   }, [today]);
 
   const start = () => {
-    navigate(`/game?daily=${today}`);
+    navigate(`/game?timeattack=${today}`);
   };
 
   return (
@@ -140,13 +144,13 @@ const Daily = () => {
           className="bg-white/[0.03] border border-white/10 p-6 md:p-8 mb-8 relative overflow-hidden"
         >
           <div className="absolute -right-6 -top-8 text-[8rem] font-black italic text-yellow-400/[0.06] select-none pointer-events-none leading-none">
-            {challenge.variant.name.split(" ")[0].toUpperCase()}
+            TIME ATTACK
           </div>
 
           <div className="relative">
             <div className="flex items-center gap-2 text-yellow-400 mb-2">
               <Flame className="w-4 h-4" />
-              <span className="text-[10px] font-black tracking-[0.3em] uppercase">Today's Modifier</span>
+              <span className="text-[10px] font-black tracking-[0.3em] uppercase">Today's Challenge</span>
             </div>
 
             <h2 className="text-2xl md:text-4xl font-black italic tracking-tighter uppercase mb-1">
