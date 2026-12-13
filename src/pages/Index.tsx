@@ -94,23 +94,20 @@ const Welcome = () => {
               {musicOn ? <Volume2 size={10} className="md:w-3 md:h-3" /> : <VolumeX size={10} className="md:w-3 md:h-3" />}
               {musicBlocked ? "Tap for audio" : musicOn ? "Music on" : "Music off"}
             </button>
-            <div className="flex gap-4 md:gap-6">
+            <div className="flex items-center gap-3 md:gap-4">
               <Link to="/privacy" className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-yellow-300 font-black tracking-widest uppercase transition-colors">
                 <Shield size={10} className="md:w-3 md:h-3" /> Privacy
               </Link>
-              <Link to="/terms" className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-yellow-300 font-black tracking-widest uppercase transition-colors">
-                <FileText size={10} className="md:w-3 md:h-3" /> Terms
+              <Link
+                to="/terms"
+                className="flex items-center gap-1 text-[7px] md:text-[10px] text-yellow-400 hover:text-black hover:bg-yellow-400 border border-yellow-400/50 px-2 py-1 font-black tracking-widest uppercase transition-colors"
+              >
+                <FileText size={10} className="md:w-3 md:h-3" /> Terms &amp; Legal Notice
               </Link>
             </div>
             <p className="text-[6px] md:text-[8px] text-white/20 font-bold tracking-widest uppercase">
               © 2024 Stratagem Hero 2 - Fan-made tool
             </p>
-            <Link
-              to="/terms"
-              className="text-[6px] md:text-[8px] text-yellow-400/50 hover:text-yellow-400 font-bold tracking-widest uppercase transition-colors"
-            >
-              100% free · donations welcome
-            </Link>
             <a
               href="https://ko-fi.com/sierraecho_"
               target="_blank"
