@@ -13,16 +13,13 @@ import {
   Save,
   ImagePlus,
   Users,
-  Trophy,
-  Activity,
-  Zap,
   Camera,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { STRATAGEMS } from "@/data/stratagems";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { PlayerStats, fetchPlayerStats, uploadProfileImage } from "@/lib/social";
+import { uploadProfileImage } from "@/lib/social";
 import { toast } from "sonner";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -42,8 +39,6 @@ const Auth = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [stats, setStats] = useState<PlayerStats | null>(null);
-  const [best, setBest] = useState<{ score: number; level: number } | null>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -68,12 +63,6 @@ const Auth = () => {
         setUsername("HELLDIVER");
       }
 
-      const [statsRow, bestRow] = await Promise.all([
-        fetchPlayerStats(user.id),
-        supabase.from("leaderboard").select("score, level").eq("user_id", user.id).maybeSingle(),
-      ]);
-      setStats(statsRow);
-      setBest(bestRow.data ?? null);
 
       setNewEmail(user.email || "");
       setInitialLoading(false);
@@ -344,27 +333,6 @@ const Auth = () => {
                   placeholder="LEAVE BLANK TO KEEP CURRENT"
                   className="w-full bg-black/40 border border-white/20 pl-10 pr-4 py-3 text-white font-bold focus:outline-none focus:border-yellow-400 transition-all placeholder:text-white/10 placeholder:text-[10px]"
                 />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <div className="bg-black/40 border border-white/10 p-2.5">
-                <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Best score</span>
-                <span className="text-base font-black italic text-yellow-400">
-                  {best?.score ? best.score.toLocaleString() : "—"}
-                </span>
-              </div>
-              <div className="bg-black/40 border border-white/10 p-2.5">
-                <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Best round</span>
-                <span className="text-base font-black italic text-yellow-400">{best?.level ?? "—"}</span>
-              </div>
-              <div className="bg-black/40 border border-white/10 p-2.5">
-                <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Runs</span>
-                <span className="text-base font-black italic text-white">{stats?.runs ?? 0}</span>
-              </div>
-              <div className="bg-black/40 border border-white/10 p-2.5">
-                <span className="block text-[8px] font-black tracking-widest uppercase text-white/35">Stratagems</span>
-                <span className="text-base font-black italic text-white">{stats?.codes ?? 0}</span>
               </div>
             </div>
 

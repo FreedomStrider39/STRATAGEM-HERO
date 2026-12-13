@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -35,7 +35,7 @@ import {
 import { toast } from "sonner";
 
 const formatDuration = (seconds: number) => {
-  if (!seconds) return "â€”";
+  if (!seconds) return "N/A";
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
@@ -250,7 +250,7 @@ const Profile = () => {
                           month: "short",
                           year: "numeric",
                         })
-                      : "â€”"}
+                      : "N/A"}
                   </span>
                 </div>
               </div>
@@ -306,7 +306,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Request pending â€” cancel
+                    Request pending — cancel
                   </button>
                 )}
                 {friendship?.status === "accepted" && (
@@ -315,7 +315,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Friends â€” remove
+                    Friends — remove
                   </button>
                 )}
               </div>
@@ -335,13 +335,13 @@ const Profile = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-4">
           <StatCard
             label="Best score"
-            value={best?.score ? best.score.toLocaleString() : "â€”"}
+            value={best?.score ? best.score.toLocaleString() : "N/A"}
             icon={<Trophy size={11} />}
             accent="text-yellow-400"
           />
           <StatCard
             label="Best round"
-            value={Math.max(best?.level ?? 0, stats?.best_round ?? 0) || "â€”"}
+            value={Math.max(best?.level ?? 0, stats?.best_round ?? 0) || "N/A"}
             icon={<Target size={11} />}
             accent="text-yellow-400"
           />
@@ -398,7 +398,7 @@ const Profile = () => {
             value={
               stats?.fastest_code_ms
                 ? `${(stats.fastest_code_ms / 1000).toFixed(2)}s`
-                : "â€”"
+                : "N/A"
             }
             icon={<Zap size={11} />}
             accent="text-yellow-400"
