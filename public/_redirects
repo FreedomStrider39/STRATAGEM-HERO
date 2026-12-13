@@ -1,0 +1,4 @@
+# Cloudflare Pages fallback: always serve the app shell.
+# Routing is hash-based (#/game, #/intel...), so this is only a safety net for
+# stray paths; it does not affect the normal navigation.
+/*    /index.html   200
