@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -14,7 +14,7 @@ import {
   UserPlus,
   Check,
   X,
-  Pencil,
+  Settings,
   CalendarDays,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +35,7 @@ import {
 import { toast } from "sonner";
 
 const formatDuration = (seconds: number) => {
-  if (!seconds) return "—";
+  if (!seconds) return "â€”";
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
@@ -196,14 +196,6 @@ const Profile = () => {
           >
             <ArrowLeft size={16} /> Back
           </Link>
-          {isMe && (
-            <Link
-              to="/auth"
-              className="flex items-center gap-2 border border-white/10 text-white/50 px-3 py-2 text-[10px] font-black tracking-widest uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-colors"
-            >
-              <Pencil size={12} /> Edit profile
-            </Link>
-          )}
         </div>
 
         <motion.div
@@ -226,6 +218,17 @@ const Profile = () => {
               <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c0c] via-transparent to-transparent" />
+
+            {isMe && (
+              <Link
+                to="/auth"
+                title="Edit profile"
+                aria-label="Edit profile"
+                className="absolute top-3 right-3 z-10 p-2 bg-black/60 border border-white/20 text-white/60 hover:text-yellow-400 hover:border-yellow-400/60 transition-colors"
+              >
+                <Settings size={16} />
+              </Link>
+            )}
           </div>
 
           {/* Identity */}
@@ -247,7 +250,7 @@ const Profile = () => {
                           month: "short",
                           year: "numeric",
                         })
-                      : "—"}
+                      : "â€”"}
                   </span>
                 </div>
               </div>
@@ -303,7 +306,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Request pending — cancel
+                    Request pending â€” cancel
                   </button>
                 )}
                 {friendship?.status === "accepted" && (
@@ -312,7 +315,7 @@ const Profile = () => {
                     disabled={busy}
                     className="border border-white/20 text-white/50 px-5 py-3 font-black text-xs tracking-widest uppercase hover:text-red-400 transition-all disabled:opacity-40"
                   >
-                    Friends — remove
+                    Friends â€” remove
                   </button>
                 )}
               </div>
@@ -332,13 +335,13 @@ const Profile = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-4">
           <StatCard
             label="Best score"
-            value={best?.score ? best.score.toLocaleString() : "—"}
+            value={best?.score ? best.score.toLocaleString() : "â€”"}
             icon={<Trophy size={11} />}
             accent="text-yellow-400"
           />
           <StatCard
             label="Best round"
-            value={Math.max(best?.level ?? 0, stats?.best_round ?? 0) || "—"}
+            value={Math.max(best?.level ?? 0, stats?.best_round ?? 0) || "â€”"}
             icon={<Target size={11} />}
             accent="text-yellow-400"
           />
@@ -395,7 +398,7 @@ const Profile = () => {
             value={
               stats?.fastest_code_ms
                 ? `${(stats.fastest_code_ms / 1000).toFixed(2)}s`
-                : "—"
+                : "â€”"
             }
             icon={<Zap size={11} />}
             accent="text-yellow-400"

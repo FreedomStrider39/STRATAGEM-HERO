@@ -7,7 +7,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Settings } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -262,23 +262,6 @@ const Game = () => {
                       <div className="flex flex-col items-start">
                         <div className="flex items-center gap-2">
                           <span className="text-white text-sm md:text-2xl font-black italic tracking-widest uppercase">{username}</span>
-                          {user && (
-                            <Link
-                              to={`/u/${encodeURIComponent(username)}`}
-                              title="View profile"
-                              className="text-yellow-400/40 hover:text-yellow-400 transition-colors"
-                            >
-                              <UserIcon size={14} className="md:w-5 md:h-5" />
-                            </Link>
-                          )}
-                          <Link
-                            to="/auth"
-                            title="Edit profile"
-                            aria-label="Edit profile"
-                            className="text-yellow-400/40 hover:text-yellow-400 transition-colors"
-                          >
-                            <Settings size={14} className="md:w-5 md:h-5" />
-                          </Link>
                         </div>
                         <span className="text-yellow-400 text-[10px] md:text-sm font-black tracking-widest uppercase italic">{getRank(highScore)}</span>
                       </div>
