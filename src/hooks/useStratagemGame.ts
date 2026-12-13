@@ -35,6 +35,8 @@ export interface GameStats {
   perfectCodes: number;
   /** Fastest completed code, in milliseconds. */
   fastestCodeMs: number;
+  /** Which stratagem was fastest. */
+  fastestCodeName: string;
   /** Average time per completed code, in milliseconds. */
   avgCodeMs: number;
   /** Correct arrows entered per minute. */
@@ -80,6 +82,7 @@ export const useStratagemGame = () => {
     codesCalled: 0,
     perfectCodes: 0,
     fastestCodeMs: 0,
+    fastestCodeName: "",
     avgCodeMs: 0,
     arrowsPerMinute: 0,
     arrowsEntered: 0
@@ -93,6 +96,7 @@ export const useStratagemGame = () => {
   const lastTrumpCardRoundRef = useRef<number>(-10);
   const callTimesRef = useRef<number[]>([]);
   const perfectCodesRef = useRef(0);
+  const fastestRef = useRef<{ ms: number; name: string } | null>(null);
   const runStartRef = useRef<number>(0);
 
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
@@ -147,6 +151,7 @@ export const useStratagemGame = () => {
     lastTrumpCardRoundRef.current = -10;
     callTimesRef.current = [];
     perfectCodesRef.current = 0;
+    fastestRef.current = null;
     runStartRef.current = Date.now();
     stratagemStartTimeRef.current = Date.now();
     setActiveSequence(firstRound[0].sequence);
@@ -184,6 +189,7 @@ export const useStratagemGame = () => {
       codesCalled: times.length,
       perfectCodes: perfectCodesRef.current,
       fastestCodeMs: fastest,
+      fastestCodeName: fastestRef.current?.name ?? "",
       avgCodeMs: avg,
       arrowsPerMinute: apm,
       arrowsEntered: correctInputs
@@ -270,6 +276,13 @@ export const useStratagemGame = () => {
         const timeTaken = Date.now() - stratagemStartTimeRef.current;
         callTimesRef.current.push(timeTaken);
         if (errorsThisStratagem === 0) perfectCodesRef.current += 1;
+
+        if (!fastestRef.current || timeTaken < fastestRef.current.ms) {
+          fastestRef.current = {
+            ms: timeTaken,
+            name: missionQueue[currentQueueIndex]?.name ?? ""
+          };
+        }
 
         const complexityBonus = activeSequence.length * POINTS_PER_ARROW;
         const speedBonus = Math.max(

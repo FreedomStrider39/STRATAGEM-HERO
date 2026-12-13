@@ -7,7 +7,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, Edit2, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -160,6 +160,23 @@ const Game = () => {
     }
   }, [gameState, user, stats.totalScore]);
 
+  // Additive only: report the finished run for lifetime profile stats.
+  // Purely a side effect - no gameplay code reads this, and deleting this
+  // block leaves the game exactly as it was.
+  useEffect(() => {
+    if (gameState !== "gameover" || !user || stats.totalScore <= 0) return;
+    void supabase
+      .rpc("record_run", {
+        p_codes: stats.codesCalled,
+        p_arrows: stats.arrowsEntered,
+        p_best_combo: stats.maxCombo,
+        p_perfect_codes: stats.perfectCodes,
+      })
+      .then(({ error }) => {
+        if (error) console.debug("record_run skipped:", error.message);
+      });
+  }, [gameState]);
+
   useEffect(() => {
     const handleGlobalInput = (e: any) => {
       const target = e.target as HTMLElement;
@@ -253,6 +270,9 @@ const Game = () => {
                       </Link>
                       <Link to="/stats" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
                         <BarChart3 size={12} className="md:w-5 md:h-5" /> Stats
+                      </Link>
+                      <Link to="/social" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
+                        <Users size={12} className="md:w-5 md:h-5" /> Social
                       </Link>
                       <button
                         onClick={toggleMenuMusic}
@@ -489,7 +509,7 @@ const Game = () => {
 
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
                       <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Codes Called</span>
+                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Stratagems Called</span>
                         <span className="text-base md:text-2xl font-black text-white italic">{stats.codesCalled}</span>
                       </div>
 
@@ -503,6 +523,11 @@ const Game = () => {
                         <span className="text-base md:text-2xl font-black text-yellow-400 italic">
                           {stats.fastestCodeMs > 0 ? `${(stats.fastestCodeMs / 1000).toFixed(2)}s` : "—"}
                         </span>
+                        {stats.fastestCodeName && (
+                          <span className="text-[6px] md:text-[8px] font-bold uppercase tracking-wider text-white/35 truncate">
+                            {stats.fastestCodeName}
+                          </span>
+                        )}
                       </div>
 
                       <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
