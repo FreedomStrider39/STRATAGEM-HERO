@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Check, Gamepad2, Keyboard, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
-import { INPUT_METHODS, InputMethod, isInputMethod } from "@/lib/keybinds";
+import { INPUT_METHODS, InputMethod, isInputMethod, inputMethodPreview, DIRECTION_LABELS } from "@/lib/keybinds";
 import { toast } from "sonner";
 
 const InputSetup = () => {
@@ -127,9 +127,26 @@ const InputSetup = () => {
             <div className="flex items-start gap-2 mt-4 text-white/30">
               <Keyboard size={14} className="mt-0.5 shrink-0" />
               <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-wide leading-relaxed">
-                Arrow keys always work as well. Keys are read by physical position, so WASD /
-                ZQSD behave the same on QWERTY and AZERTY keyboards.
+                Every layout above uses the same four physical keys, so the right one is simply
+                the keyboard you type on. Arrow keys always work too, and Ctrl / Alt / Cmd
+                shortcuts are ignored.
               </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+              {inputMethodPreview(method).map(({ key, label }) => (
+                <div
+                  key={key}
+                  className="border border-white/10 bg-black/30 px-2 py-2 text-center"
+                >
+                  <div className="text-[8px] font-black uppercase tracking-widest text-white/30">
+                    {DIRECTION_LABELS[key]}
+                  </div>
+                  <div className="text-sm font-black uppercase text-yellow-400 leading-tight">
+                    {label}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="flex flex-col gap-3 mt-6">
