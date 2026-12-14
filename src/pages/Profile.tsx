@@ -20,6 +20,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import PlayerAvatar from "@/components/PlayerAvatar";
+import RankProgress from "@/components/RankProgress";
 import { getRank } from "@/data/stratagems";
 import {
   FriendEntry,
@@ -268,6 +269,10 @@ const Profile = () => {
                   <Target size={10} /> {favorite}
                 </span>
               )}
+            </div>
+
+            <div className="mt-4 w-full max-w-sm">
+              <RankProgress score={best?.score ?? 0} />
             </div>
 
             {/* Friend actions */}

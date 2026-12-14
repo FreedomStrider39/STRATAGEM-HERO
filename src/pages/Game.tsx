@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
+import RankProgress from "@/components/RankProgress";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -511,38 +512,42 @@ const Game = () => {
                     )}
                   </div>
 
+                  <div className="w-full max-w-xl">
+                    <RankProgress score={stats.totalScore} />
+                  </div>
+
                   <div className="w-full flex flex-col gap-4 md:gap-6">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 w-full">
-                      <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-1">
+                      <div className="bg-black/60 p-2.5 md:p-4 border border-white/10 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 text-white/40">
                           <Zap size={12} />
                           <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Max Combo</span>
                         </div>
-                        <span className="text-2xl md:text-4xl font-black text-yellow-400 italic">{stats.maxCombo}</span>
+                        <span className="text-xl md:text-3xl font-black text-yellow-400 italic">{stats.maxCombo}</span>
                       </div>
 
-                      <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-1">
+                      <div className="bg-black/60 p-2.5 md:p-4 border border-white/10 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 text-white/40">
                           <Target size={12} />
                           <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Accuracy</span>
                         </div>
-                        <span className="text-2xl md:text-4xl font-black text-yellow-400 italic">{stats.accuracy}%</span>
+                        <span className="text-xl md:text-3xl font-black text-yellow-400 italic">{stats.accuracy}%</span>
                       </div>
 
-                      <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-1">
+                      <div className="bg-black/60 p-2.5 md:p-4 border border-white/10 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 text-white/40">
                           <ShieldAlert size={12} />
                           <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Mistakes</span>
                         </div>
-                        <span className="text-2xl md:text-4xl font-black text-red-500 italic">{stats.mistakes}</span>
+                        <span className="text-xl md:text-3xl font-black text-red-500 italic">{stats.mistakes}</span>
                       </div>
 
-                      <div className="bg-yellow-400/10 p-3 md:p-5 border border-yellow-400/30 flex flex-col gap-1">
+                      <div className="bg-yellow-400/10 p-2.5 md:p-4 border border-yellow-400/30 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 text-yellow-400/60">
                           <Trophy size={12} />
                           <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Total Score</span>
                         </div>
-                        <span className="text-2xl md:text-4xl font-black text-yellow-400 italic text-glow-yellow leading-none">
+                        <span className="text-xl md:text-3xl font-black text-yellow-400 italic text-glow-yellow leading-none">
                           {stats.totalScore.toLocaleString()}
                         </span>
                       </div>
@@ -558,25 +563,25 @@ const Game = () => {
                       </div>
 
                       <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5 md:gap-3">
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Stratagems
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-white italic">{stats.codesCalled}</span>
+                          <span className="text-base md:text-xl font-black text-white italic">{stats.codesCalled}</span>
                         </div>
 
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Perfect
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-emerald-400 italic">{stats.perfectCodes}</span>
+                          <span className="text-base md:text-xl font-black text-emerald-400 italic">{stats.perfectCodes}</span>
                         </div>
 
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col min-w-0">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col min-w-0">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Fastest
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-yellow-400 italic">
+                          <span className="text-base md:text-xl font-black text-yellow-400 italic">
                             {stats.fastestCodeMs > 0 ? (stats.fastestCodeMs / 1000).toFixed(2) + "s" : "-"}
                           </span>
                           {stats.fastestCodeName && (
@@ -586,27 +591,27 @@ const Game = () => {
                           )}
                         </div>
 
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Avg Code
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-white italic">
+                          <span className="text-base md:text-xl font-black text-white italic">
                             {stats.avgCodeMs > 0 ? (stats.avgCodeMs / 1000).toFixed(2) + "s" : "-"}
                           </span>
                         </div>
 
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Arrows/min
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-cyan-400 italic">{stats.arrowsPerMinute}</span>
+                          <span className="text-base md:text-xl font-black text-cyan-400 italic">{stats.arrowsPerMinute}</span>
                         </div>
 
-                        <div className="bg-black/50 p-2.5 md:p-3.5 border border-white/10 flex flex-col">
+                        <div className="bg-black/50 p-2 md:p-3 border border-white/10 flex flex-col">
                           <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
                             Arrows
                           </span>
-                          <span className="text-lg md:text-2xl font-black text-white italic">{stats.arrowsEntered}</span>
+                          <span className="text-base md:text-xl font-black text-white italic">{stats.arrowsEntered}</span>
                         </div>
                       </div>
                     </div>
