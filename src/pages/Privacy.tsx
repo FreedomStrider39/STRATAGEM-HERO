@@ -58,8 +58,17 @@ const Privacy = () => {
             <h2 className="text-xs font-black tracking-[0.25em] uppercase text-yellow-400">Deleting your data</h2>
             <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
               You can delete your account yourself at any time: open Edit profile → Danger zone →
-              Delete account. This permanently removes your account, profile, scores, friends and
-              uploaded images. You can also contact us and we will remove everything manually.
+              Delete account, confirm, and it is gone. No email or waiting required.
+            </p>
+            <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
+              This deletes the login account itself, so you are signed out immediately and cannot
+              sign in with that email until you register again. It also deletes your profile
+              (bio, avatar, banner, favourite stratagem), your scores on the leaderboard, your
+              friends and requests, your lifetime stats, and your uploaded images. Once deleted,
+              the data cannot be recovered.
+            </p>
+            <p className="text-sm md:text-base font-bold tracking-wide uppercase leading-relaxed text-white/80">
+              If you prefer, you can also contact us and we will remove everything manually.
             </p>
           </section>
 
