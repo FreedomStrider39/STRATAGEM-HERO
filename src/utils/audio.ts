@@ -195,7 +195,14 @@ class AudioManager {
     // Every start/stop bumps this, so a play() that resolves late cannot
     // fade the music back in after the run has already begun.
     const request = ++this.menuRequest;
-    if (!audio.paused) return true;
+
+    if (!audio.paused) {
+      // A screen that just unmounted may still be fading the track out (for
+      // example the redirect that passes through the welcome page). Take that
+      // fade back, otherwise its pending pause silences the menu for good.
+      this.fadeMenuTo(volume, 600);
+      return true;
+    }
 
     try {
       await audio.play();
