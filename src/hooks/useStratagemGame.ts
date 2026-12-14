@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { STRATAGEMS, Direction, Stratagem } from "@/data/stratagems";
 import { audioManager } from "@/utils/audio";
+import { directionFromKeyboardEvent } from "@/lib/keybinds";
 
 const INITIAL_TIME = 45;
 const MAX_TIME = 45;
@@ -433,10 +434,10 @@ export const useStratagemGame = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowUp" || e.key === "w") handleInputRef.current("U");
-      if (e.key === "ArrowDown" || e.key === "s") handleInputRef.current("D");
-      if (e.key === "ArrowLeft" || e.key === "a") handleInputRef.current("L");
-      if (e.key === "ArrowRight" || e.key === "d") handleInputRef.current("R");
+      const direction = directionFromKeyboardEvent(e);
+      if (!direction) return;
+      e.preventDefault();
+      handleInputRef.current(direction);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
