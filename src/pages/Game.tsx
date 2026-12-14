@@ -16,10 +16,19 @@ import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 
+const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
+
+const readLocalBest = () => {
+  try {
+    return Number(localStorage.getItem(LOCAL_BEST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+};
+
 const Game = () => {
   const navigate = useNavigate();
-  const { user, signOut, loading: authLoading } = useAuth();
-  const {
+  const { user, signOut, loading: authLoading } = useAuth();  const {
     gameState,
     setGameState,
     score,
@@ -56,7 +65,10 @@ const Game = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const fetchUserData = async () => {
+    const localBest = readLocalBest();
+
     if (!user) {
+      setHighScore(localBest);
       setIsProfileLoading(false);
       return;
     }
@@ -78,11 +90,11 @@ const Game = () => {
         .eq('user_id', user.id)
         .maybeSingle();
 
-      if (leaderboard) {
-        setHighScore(leaderboard.score);
-      }
+      const serverBest = leaderboard?.score ?? 0;
+      setHighScore(Math.max(localBest, serverBest));
     } catch (err) {
       console.error("Failed to fetch user data:", err);
+      setHighScore(localBest);
     } finally {
       setIsProfileLoading(false);
     }
@@ -159,6 +171,18 @@ const Game = () => {
       submissionTriggeredRef.current = false;
     }
   }, [gameState, user, stats.totalScore]);
+
+  // Keep personal best even without an account (or when offline).
+  useEffect(() => {
+    if (gameState !== "gameover" || stats.totalScore <= 0) return;
+    const best = Math.max(readLocalBest(), stats.totalScore);
+    try {
+      localStorage.setItem(LOCAL_BEST_KEY, String(best));
+    } catch {
+      /* storage unavailable */
+    }
+    setHighScore((prev) => Math.max(prev, best));
+  }, [gameState, stats.totalScore]);
 
   // Additive only: report the finished run for lifetime profile stats.
   // Purely a side effect - no gameplay code reads this, and deleting this
