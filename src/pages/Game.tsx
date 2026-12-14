@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
-import Leaderboard from "@/components/Leaderboard";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee } from "lucide-react";
 import { getRank } from "@/data/stratagems";
@@ -328,10 +327,6 @@ const Game = () => {
                   </motion.p>
                 </div>
 
-                <div className="scale-90 md:scale-110 origin-center shrink min-h-0 overflow-hidden">
-                  <Leaderboard />
-                </div>
-                
                 <div className="text-white/40 text-xs md:text-2xl tracking-widest mt-4 shrink-0 uppercase font-black italic">
                   Personal Best: <span className="text-yellow-400">{highScore.toLocaleString()}</span>
                 </div>
