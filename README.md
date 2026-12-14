@@ -4,7 +4,7 @@ Free, unofficial Helldivers 2 stratagem trainer. Enter the directional codes, be
 
 [Play now](https://freedomstrider39.github.io/STRATAGEM-HERO/)
 
-[![Support me on Ko-fi](https://cdn.ko-fi.com/cdn/kofi3.png?v=3)](https://ko-fi.com/sierraecho_)
+<a href="https://ko-fi.com/sierraecho_"><img src="https://cdn.ko-fi.com/cdn/kofi3.png?v=3" width="150" alt="Support me on Ko-fi" /></a>
 
 ## How it works
 
@@ -39,7 +39,7 @@ This is a fan-made tribute inspired by Helldivers 2. It is not affiliated with, 
 
 Stratagem Hero 2 is free and always will be. If you enjoy it, consider buying me a coffee to keep the project alive:
 
-[![Support me on Ko-fi](https://cdn.ko-fi.com/cdn/kofi3.png?v=3)](https://ko-fi.com/sierraecho_)
+<a href="https://ko-fi.com/sierraecho_"><img src="https://cdn.ko-fi.com/cdn/kofi3.png?v=3" width="150" alt="Support me on Ko-fi" /></a>
 
 ## 🚀 Deployment (GitHub Pages)
 
@@ -47,4 +47,4 @@ Stratagem Hero 2 is free and always will be. If you enjoy it, consider buying me
 2. `git remote add origin <your-repo-url>`
 3. `npm run deploy`
 
-Made with ❤️ by Freedomstrider39.
+Made with ❤️ by Sierra Echo_.
