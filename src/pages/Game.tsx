@@ -63,6 +63,7 @@ const Game = () => {
     useMenuMusic(gameState === "idle");
   
   const submissionTriggeredRef = useRef(false);
+  const bestBeforeRunRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const fetchUserData = async () => {
@@ -172,6 +173,14 @@ const Game = () => {
       submissionTriggeredRef.current = false;
     }
   }, [gameState, user, stats.totalScore]);
+
+  // Snapshot the record when a run starts, so the results screen can animate
+  // from the old record to the new one.
+  useEffect(() => {
+    if (gameState === "playing") {
+      bestBeforeRunRef.current = Math.max(readLocalBest(), highScore);
+    }
+  }, [gameState]);
 
   // Keep personal best even without an account (or when offline).
   useEffect(() => {
@@ -517,7 +526,11 @@ const Game = () => {
                   </div>
 
                   <div className="w-full max-w-xl">
-                    <RankProgress score={stats.totalScore} gain={stats.totalScore} />
+                    <RankProgress
+                      score={Math.max(bestBeforeRunRef.current, stats.totalScore)}
+                      from={bestBeforeRunRef.current}
+                      showGain={stats.totalScore > bestBeforeRunRef.current}
+                    />
                   </div>
 
                   <div className="w-full flex flex-col gap-4 md:gap-6">
