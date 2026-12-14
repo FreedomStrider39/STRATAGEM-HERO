@@ -1,16 +1,34 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
-import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github } from "lucide-react";
+import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github, Users } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
+import { supabase } from "@/integrations/supabase/client";
 
 const Welcome = () => {
   const { user, loading } = useAuth();
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMusic } =
     useMenuMusic(!loading && !user);
+  const [diverCount, setDiverCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .then(({ count, error }) => {
+        if (cancelled || error) return;
+        if (typeof count === "number") setDiverCount(count);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (loading) return null;
 
@@ -18,6 +36,21 @@ const Welcome = () => {
   if (user) {
     return <Navigate to="/game" replace />;
   }
+
+  const deployedLine =
+    diverCount === null ? (
+      "HELLDIVERS DEPLOYED"
+    ) : diverCount === 0 ? (
+      "BE THE FIRST HELLDIVER DEPLOYED"
+    ) : diverCount === 1 ? (
+      "1 HELLDIVER DEPLOYED · BE NEXT"
+    ) : (
+      <>
+        JOIN THE{" "}
+        <span className="text-yellow-400">{diverCount.toLocaleString()}</span> HELLDIVERS
+        DEPLOYED
+      </>
+    );
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -79,6 +112,10 @@ const Welcome = () => {
             >
               <LogIn size={16} className="md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" /> Sign In to Play
             </Link>
+            <p className="flex items-center justify-center gap-1.5 text-[8px] md:text-[11px] font-black uppercase tracking-[0.18em] text-white/40 leading-none">
+              <Users size={11} className="text-yellow-400/70 md:w-3.5 md:h-3.5 shrink-0" />
+              <span>{deployedLine}</span>
+            </p>
           </motion.div>
 
           <motion.div variants={itemVariants} className="flex flex-col items-center gap-2 md:gap-4 w-full pt-3 md:pt-4 border-t border-white/10">
