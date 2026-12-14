@@ -451,16 +451,18 @@ const Profile = () => {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
             {CATEGORY_ORDER.map((category) => {
-              const count = stats?.category_deployments?.[category];
+              const deployments = stats?.category_deployments;
+              // An empty object means "never tracked" (old profiles) -> N/A.
+              // Once any category exists, missing keys are genuine zeros.
+              const tracked = !!deployments && Object.keys(deployments).length > 0;
+              const count = tracked ? deployments![category] ?? 0 : null;
               return (
                 <StatCard
                   key={category}
                   label={category}
-                  value={typeof count === "number" ? count.toLocaleString() : "N/A"}
+                  value={count === null ? "N/A" : count.toLocaleString()}
                   icon={CATEGORY_ICONS[category]}
-                  accent={
-                    typeof count === "number" && count > 0 ? "text-yellow-400" : "text-white/35"
-                  }
+                  accent={count ? "text-yellow-400" : "text-white/35"}
                   valueClass="text-base md:text-xl"
                 />
               );
