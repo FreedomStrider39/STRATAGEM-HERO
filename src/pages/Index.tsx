@@ -39,7 +39,7 @@ const Welcome = () => {
 
   const deployedLine =
     diverCount === null ? (
-      "HELLDIVERS DEPLOYED"
+      "HELLDIVER DEPLOYED"
     ) : diverCount === 0 ? (
       "BE THE FIRST HELLDIVER DEPLOYED"
     ) : diverCount === 1 ? (
@@ -47,7 +47,7 @@ const Welcome = () => {
     ) : (
       <>
         JOIN THE{" "}
-        <span className="text-yellow-400">{diverCount.toLocaleString()}</span> HELLDIVERS
+        <span className="text-yellow-400">{diverCount.toLocaleString()}</span> HELLDIVER
         DEPLOYED
       </>
     );
