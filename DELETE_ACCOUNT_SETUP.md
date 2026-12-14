@@ -1,10 +1,10 @@
 # Self-serve account deletion — database setup
 
-The app's "Delete account" button calls `delete_my_account()`. A normal client
-key cannot remove an auth user, so this function runs with definer rights and
-only ever deletes the caller's own data (`auth.uid()`).
+The app's "Delete account" button first removes the player's uploaded images
+through the Storage API, then calls `delete_my_account()` to remove the rows and
+the auth user.
 
-Run once in **Supabase → SQL Editor**:
+Run this once in **Supabase → SQL Editor** (replaces any earlier version):
 
 ```sql
 create or replace function public.delete_my_account()
@@ -14,12 +14,6 @@ security definer
 set search_path = public
 as $$
 begin
-  -- Uploaded avatar / banner files
-  delete from storage.objects
-  where bucket_id in ('avatars', 'banners')
-    and (storage.foldername(name))[1] = auth.uid()::text;
-
-  -- App data (explicit, in case a table lacks ON DELETE CASCADE)
   delete from public.leaderboard where user_id = auth.uid();
   delete from public.friendships
     where requester_id = auth.uid() or addressee_id = auth.uid();
@@ -35,9 +29,12 @@ revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
 ```
 
-After running it, **Edit profile → Danger zone → Delete account** works:
-it asks for confirmation, deletes the data, signs the user out and returns to
-the welcome screen.
+Why no `delete from storage.objects` here: Supabase blocks direct SQL deletes on
+storage tables ("Use the Storage API instead"). The client removes
+`avatars/<uid>/*` and `banners/<uid>/*` before calling this function.
 
-If the SQL has not been run yet, the button shows an error toast and nothing is
-deleted.
+After running it, **Edit profile → Danger zone → Delete account** deletes the
+account, signs the user out and returns to the welcome screen.
+
+The SQL only ever touches rows for `auth.uid()`, so nobody can delete another
+player's account.

@@ -161,6 +161,20 @@ const Auth = () => {
     if (!user || deleting) return;
     setDeleting(true);
     try {
+      // Storage rows can only be removed through the Storage API.
+      for (const bucket of ["avatars", "banners"] as const) {
+        try {
+          const { data } = await supabase.storage.from(bucket).list(user.id);
+          if (data && data.length > 0) {
+            await supabase.storage
+              .from(bucket)
+              .remove(data.map((file) => `${user.id}/${file.name}`));
+          }
+        } catch (storageError) {
+          console.debug("Storage cleanup skipped:", storageError);
+        }
+      }
+
       const { error } = await supabase.rpc("delete_my_account");
       if (error) throw error;
 
