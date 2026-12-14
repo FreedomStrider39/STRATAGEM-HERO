@@ -327,9 +327,9 @@ const Game = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Buy me a coffee"
-                        className="text-[10px] md:text-sm font-bold text-white/30 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
+                        className="text-[8px] md:text-[10px] font-bold text-white/25 hover:text-yellow-400 flex items-center gap-0.5 transition-colors uppercase"
                       >
-                        <Coffee size={12} className="md:w-5 md:h-5" /> Support
+                        <Coffee size={9} className="md:w-3.5 md:h-3.5" /> Support
                       </a>
                       <button 
                         onClick={() => signOut().then(() => navigate("/"))}
