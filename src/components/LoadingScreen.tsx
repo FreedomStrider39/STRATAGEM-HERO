@@ -11,12 +11,17 @@ interface LoadingScreenProps {
    * inline — sits inside existing content
    */
   variant?: "page" | "fixed" | "inline";
+  /** Caption under the spinner; "DECRYPTING..." everywhere by default. */
+  label?: string;
 }
 
 /**
  * Shared waiting state: the spinning yellow circle with its caption.
  */
-const LoadingScreen: React.FC<LoadingScreenProps> = ({ variant = "page" }) => (
+const LoadingScreen: React.FC<LoadingScreenProps> = ({
+  variant = "page",
+  label = "DECRYPTING...",
+}) => (
   <div
     className={cn(
       "flex flex-col items-center justify-center gap-4",
@@ -27,7 +32,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ variant = "page" }) => (
   >
     <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
     <p className="text-yellow-400/60 text-[10px] md:text-xs font-black tracking-[0.25em] uppercase italic animate-pulse text-center px-6">
-      Please Wait Democratically
+      {label}
     </p>
   </div>
 );

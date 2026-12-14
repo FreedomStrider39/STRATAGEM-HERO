@@ -238,7 +238,7 @@ const Game = () => {
     };
   }, [gameState, startGame]);
   if (authLoading || isProfileLoading) {
-    return <LoadingScreen variant="fixed" />;
+    return <LoadingScreen variant="fixed" label="Please Wait Democratically" />;
   }
 
   return (
