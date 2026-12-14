@@ -9,6 +9,12 @@ permissions:
   pages: write
   id-token: write
 
+# Only one Pages deployment at a time; the daily refresh workflow shares this
+# group so the two can never collide.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build_site:
     runs-on: ubuntu-latest
