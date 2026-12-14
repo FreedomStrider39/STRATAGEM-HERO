@@ -16,7 +16,7 @@ import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import RankProgress from "@/components/RankProgress";
-import { InputMethod, inputMethodHint, isInputMethod } from "@/lib/keybinds";
+import { InputMethod, isInputMethod } from "@/lib/keybinds";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -359,10 +359,6 @@ const Game = () => {
                   >
                     {('ontouchstart' in window) ? 'Tap to Start' : 'Press Any Key to Start'}
                   </motion.p>
-
-                  <p className="text-[7px] md:text-[10px] font-bold tracking-[0.25em] uppercase text-white/25">
-                    {inputMethodHint(inputMethod)}
-                  </p>
                 </div>
 
                 <div className="scale-90 md:scale-110 origin-center shrink min-h-0 overflow-hidden">

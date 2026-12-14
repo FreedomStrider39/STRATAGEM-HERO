@@ -12,19 +12,6 @@ export const INPUT_METHODS: { id: InputMethod; label: string; hint: string }[] =
 export const isInputMethod = (value: unknown): value is InputMethod =>
   value === "wasd" || value === "arrows" || value === "ijkl" || value === "numpad";
 
-export const inputMethodHint = (method: InputMethod) => {
-  switch (method) {
-    case "arrows":
-      return "Arrows only";
-    case "ijkl":
-      return "Arrows · IJKL";
-    case "numpad":
-      return "Arrows · Numpad";
-    default:
-      return "Arrows · WASD / ZQSD";
-  }
-};
-
 /** Arrow keys always work, whatever the chosen method. */
 const ARROW_CODES: Record<string, Direction> = {
   ArrowUp: "U",
