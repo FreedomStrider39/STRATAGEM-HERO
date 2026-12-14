@@ -3,7 +3,7 @@
 import React from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
-import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee } from "lucide-react";
+import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 
@@ -111,6 +111,9 @@ const Welcome = () => {
             <p className="text-[6px] md:text-[8px] text-white/20 font-bold tracking-widest uppercase">
               © 2024 Stratagem Hero 2 - Fan-made tool
             </p>
+            <p className="text-[6px] md:text-[8px] text-white/20 font-bold tracking-widest uppercase">
+              Unofficial fan project · not affiliated with Arrowhead Game Studios
+            </p>
             <a
               href="https://ko-fi.com/sierraecho_"
               target="_blank"
@@ -119,6 +122,24 @@ const Welcome = () => {
             >
               <Coffee size={10} className="md:w-3 md:h-3" /> Buy me a coffee
             </a>
+            <div className="flex items-center gap-3 md:gap-4">
+              <a
+                href="https://github.com/FreedomStrider39/STRATAGEM-HERO/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[6px] md:text-[8px] text-white/20 hover:text-yellow-400 font-bold tracking-widest uppercase transition-colors"
+              >
+                <Bug size={9} className="md:w-3 md:h-3" /> Report an issue
+              </a>
+              <a
+                href="https://github.com/FreedomStrider39/STRATAGEM-HERO"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[6px] md:text-[8px] text-white/20 hover:text-yellow-400 font-bold tracking-widest uppercase transition-colors"
+              >
+                <Github size={9} className="md:w-3 md:h-3" /> Source
+              </a>
+            </div>
           </motion.div>
         </motion.div>
       </div>
