@@ -16,6 +16,7 @@ import {
 import { supabase, isRecoveryLinkExpired, authRedirectUrl } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -108,11 +109,7 @@ const ResetPassword = () => {
   );
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0c0c] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (done) {

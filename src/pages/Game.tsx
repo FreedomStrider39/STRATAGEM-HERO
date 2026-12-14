@@ -13,6 +13,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import RankProgress from "@/components/RankProgress";
+import LoadingScreen from "@/components/LoadingScreen";
 import { InputMethod, isInputMethod } from "@/lib/keybinds";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
@@ -237,11 +238,7 @@ const Game = () => {
     };
   }, [gameState, startGame]);
   if (authLoading || isProfileLoading) {
-    return (
-      <div className="fixed inset-0 bg-[#0a0c0c] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-      </div>
-    );
+    return <LoadingScreen variant="fixed" />;
   }
 
   return (

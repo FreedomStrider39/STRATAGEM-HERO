@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import PlayerAvatar from "@/components/PlayerAvatar";
+import LoadingScreen from "@/components/LoadingScreen";
 import {
   FriendEntry,
   Profile,
@@ -142,11 +143,7 @@ const Social = () => {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#0a0c0c] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user) {
@@ -265,9 +262,7 @@ const Social = () => {
         </motion.div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-          </div>
+          <LoadingScreen variant="inline" />
         ) : (
           <div className="space-y-6">
             {/* Incoming requests */}

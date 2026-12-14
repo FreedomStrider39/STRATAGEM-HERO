@@ -23,6 +23,7 @@ import PlayerAvatar from "@/components/PlayerAvatar";
 import { uploadProfileImage } from "@/lib/social";
 import { INPUT_METHODS, InputMethod, isInputMethod } from "@/lib/keybinds";
 import { toast } from "sonner";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -194,11 +195,7 @@ const Auth = () => {
   };
 
   if (authLoading || initialLoading) {
-    return (
-      <div className="min-h-screen bg-[#0a0c0c] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user) {
