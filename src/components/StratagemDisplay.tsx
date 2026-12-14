@@ -12,7 +12,6 @@ interface StratagemDisplayProps {
   isError: boolean;
   queue: Stratagem[];
   isDisrupted?: boolean;
-  isTrumpCard?: boolean;
   activeSequence: Direction[];
   round: number;
   score: number;
@@ -36,7 +35,7 @@ const IlluminateText = () => {
   return <span className="font-serif tracking-[0.2em] text-purple-400 opacity-80">{glyphs}</span>;
 };
 
-const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard, compact }: { direction: Direction, completed: boolean, isDisrupted?: boolean, isTrumpCard?: boolean, compact?: boolean }) => {
+const CustomArrow = ({ direction, completed, isDisrupted, compact }: { direction: Direction, completed: boolean, isDisrupted?: boolean, compact?: boolean }) => {
   const rotation = {
     U: "rotate-0",
     D: "rotate-180",
@@ -46,7 +45,7 @@ const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard, compact }
 
   return (
     <motion.div 
-      animate={(isDisrupted || isTrumpCard) ? {
+      animate={isDisrupted ? {
         x: [0, Math.random() * 4 - 2, 0],
         y: [0, Math.random() * 4 - 2, 0],
         rotate: [0, Math.random() * 2 - 1, 0],
@@ -57,8 +56,7 @@ const CustomArrow = ({ direction, completed, isDisrupted, isTrumpCard, compact }
         "transition-all duration-75 flex items-center justify-center flex-shrink-0",
         compact ? "w-7 h-7 md:w-12 md:h-12" : "w-10 h-10 md:w-16 md:h-16",
         completed ? "text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)]" : "text-[#222222]",
-        isDisrupted && !completed && "text-purple-400/70",
-        isTrumpCard && !completed && "text-red-500/70"
+        isDisrupted && !completed && "text-purple-400/70"
       )}
     >
       <svg 
@@ -78,7 +76,6 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
   isError, 
   queue,
   isDisrupted,
-  isTrumpCard,
   activeSequence,
   round,
   score
@@ -103,19 +100,14 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
         <div className="flex items-center justify-center gap-4 md:gap-10 relative">
           <div className={cn(
             "w-32 h-32 md:w-44 md:h-44 border-2 md:border-[4px] p-1.5 md:p-2 bg-black/40 relative overflow-hidden transition-colors duration-500 flex-shrink-0",
-            isDisrupted ? "border-purple-500 shadow-[0_0_40px_rgba(168,85,247,0.5)]" : "border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)]",
-            isTrumpCard && "border-red-600 shadow-[0_0_60px_rgba(239,68,68,1)] animate-pulse"
+            isDisrupted ? "border-purple-500 shadow-[0_0_40px_rgba(168,85,247,0.5)]" : "border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)]"
           )}>
-            {isTrumpCard && (
-              <div className="absolute inset-0 bg-red-600/20 animate-pulse z-0" />
-            )}
             <StratagemIcon 
               url={stratagem.iconUrl} 
               category={stratagem.category} 
               className={cn(
                 "w-full h-full transition-all duration-500 relative z-10", 
-                isDisrupted && "hue-rotate-[280deg] brightness-150",
-                isTrumpCard && "brightness-150 contrast-125"
+                isDisrupted && "hue-rotate-[280deg] brightness-150"
               )} 
             />
           </div>
@@ -136,24 +128,15 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
         {/* Name Bar */}
         <div className={cn(
           "w-full py-2 md:py-4 transition-all duration-500 shrink-0 relative",
-          isDisrupted ? "bg-purple-900/90 border-y-2 border-purple-500/50" : "bg-yellow-400",
-          isTrumpCard && "bg-red-600 border-y-[6px] border-white shadow-[0_0_40px_rgba(239,68,68,1)]"
+          isDisrupted ? "bg-purple-900/90 border-y-2 border-purple-500/50" : "bg-yellow-400"
         )}>
           <div className="absolute inset-0 opacity-20 pointer-events-none bg-[linear-gradient(rgba(0,0,0,0)_50%,rgba(0,0,0,0.5)_50%)] bg-[length:100%_4px]" />
           
           <h2 className={cn(
             "text-[10px] md:text-3xl font-black text-center tracking-[0.1em] md:tracking-[0.2em] min-h-[1rem] md:min-h-[2.5rem] flex flex-col items-center justify-center uppercase italic relative z-10",
-            isDisrupted ? "text-purple-100" : "text-black",
-            isTrumpCard && "text-black"
+            isDisrupted ? "text-purple-100" : "text-black"
           )}>
-            {isTrumpCard ? (
-              <div className="flex flex-col items-center">
-                <span className="text-[8px] md:text-xs font-black tracking-[0.3em] mb-1 text-black/60">CAUTION: DEPLOYING 500KG</span>
-                <span className="text-black">TO YOUR LOCATION</span>
-              </div>
-            ) : (
-              isDisrupted ? <IlluminateText /> : stratagem.name
-            )}
+            {isDisrupted ? <IlluminateText /> : stratagem.name}
           </h2>
         </div>
 
@@ -168,7 +151,6 @@ const StratagemDisplay: React.FC<StratagemDisplayProps> = ({
               direction={dir} 
               completed={idx < currentIndex}
               isDisrupted={isDisrupted}
-              isTrumpCard={isTrumpCard}
               compact={activeSequence.length > 7}
             />
           ))}

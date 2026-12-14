@@ -16,6 +16,13 @@ import {
   X,
   Settings,
   CalendarDays,
+  Backpack,
+  Bird,
+  Car,
+  Cpu,
+  Crosshair,
+  Flag,
+  Package,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
@@ -42,6 +49,29 @@ const formatDuration = (seconds: number) => {
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
+};
+
+/** Category order matches the roster grouping in the Encyclopedia. */
+const CATEGORY_ORDER = [
+  "Orbital",
+  "Eagle",
+  "Support",
+  "Backpack",
+  "Vehicle",
+  "Sentry",
+  "Emplacement",
+  "Mission",
+] as const;
+
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  Orbital: <Crosshair size={11} />,
+  Eagle: <Bird size={11} />,
+  Support: <Package size={11} />,
+  Backpack: <Backpack size={11} />,
+  Vehicle: <Car size={11} />,
+  Sentry: <Cpu size={11} />,
+  Emplacement: <Target size={11} />,
+  Mission: <Flag size={11} />,
 };
 
 const StatCard = ({
@@ -393,12 +423,6 @@ const Profile = () => {
             accent="text-purple-400"
           />
           <StatCard
-            label="500kg deployed"
-            value={stats?.trump_cards ?? 0}
-            icon={<Target size={11} />}
-            accent="text-red-400"
-          />
-          <StatCard
             label="Fastest code"
             value={
               stats?.fastest_code_ms
@@ -414,6 +438,34 @@ const Profile = () => {
             icon={<Activity size={11} />}
             accent="text-white"
           />
+        </div>
+
+        {/* Deployments by category */}
+        <div className="mt-6">
+          <div className="flex items-center gap-2 mb-2.5">
+            <Crosshair size={12} className="text-yellow-400/60" />
+            <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/35">
+              Deployments by category
+            </span>
+            <div className="flex-1 h-px bg-white/10" />
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+            {CATEGORY_ORDER.map((category) => {
+              const count = stats?.category_deployments?.[category];
+              return (
+                <StatCard
+                  key={category}
+                  label={category}
+                  value={typeof count === "number" ? count.toLocaleString() : "N/A"}
+                  icon={CATEGORY_ICONS[category]}
+                  accent={
+                    typeof count === "number" && count > 0 ? "text-yellow-400" : "text-white/35"
+                  }
+                  valueClass="text-base md:text-xl"
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -21,11 +21,12 @@ export interface PlayerStats {
   best_combo: number;
   perfect_codes: number;
   disruptors_destroyed: number;
-  trump_cards: number;
   perfect_runs: number;
   best_round: number;
   fastest_code_ms: number;
   playtime_seconds: number;
+  /** Lifetime completions per stratagem category; null until the column exists. */
+  category_deployments?: Record<string, number> | null;
 }
 
 export interface FriendEntry {
@@ -130,13 +131,26 @@ export async function fetchPlayerStats(userId: string): Promise<PlayerStats | nu
   const { data, error } = await supabase
     .from("player_stats")
     .select(
-      "user_id, runs, codes, arrows, best_combo, perfect_codes, disruptors_destroyed, trump_cards, perfect_runs, best_round, fastest_code_ms, playtime_seconds"
+      "user_id, runs, codes, arrows, best_combo, perfect_codes, disruptors_destroyed, perfect_runs, best_round, fastest_code_ms, playtime_seconds"
     )
     .eq("user_id", userId)
     .maybeSingle();
 
   if (error) return null; // table may not exist yet
-  return data ?? null;
+  if (!data) return null;
+
+  // Fetched separately: if CATEGORY_STATS_SETUP.md has not been applied yet the
+  // column is missing and only these counters are unavailable, never the rest.
+  const { data: categories } = await supabase
+    .from("player_stats")
+    .select("category_deployments")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  return {
+    ...data,
+    category_deployments: categories?.category_deployments ?? null,
+  };
 }
 
 export async function sendFriendRequest(requesterId: string, addresseeId: string) {

@@ -12,8 +12,6 @@ import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
-import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
-import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import RankProgress from "@/components/RankProgress";
 import { InputMethod, isInputMethod } from "@/lib/keybinds";
@@ -35,19 +33,16 @@ const Game = () => {
 
   const {
     gameState,
-    setGameState,
     score,
     level,
     timeLeft,
     maxTime,
     breakTimeLeft,
-    setBreakTimeLeft,
     missionQueue,
     currentQueueIndex,
     inputIndex,
     lastInputCorrect,
     isDisrupted,
-    isTrumpCard,
     showDisruptorDestroyed,
     activeSequence,
     stats,
@@ -68,7 +63,6 @@ const Game = () => {
   
   const submissionTriggeredRef = useRef(false);
   const bestBeforeRunRef = useRef(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   const fetchUserData = async () => {
     const localBest = readLocalBest();
@@ -112,21 +106,6 @@ const Game = () => {
       fetchUserData();
     }
   }, [user, authLoading, gameState === "idle"]);
-
-  useEffect(() => {
-    if (gameState === "strike" && videoRef.current) {
-      videoRef.current.currentTime = 0;
-      videoRef.current.volume = 1.0;
-      videoRef.current.play().catch(err => console.error("Video play failed:", err));
-      audioManager.setBgmVolume(0.1);
-    } else if (gameState !== "strike" && videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-      if (gameState === "playing" || gameState === "break") {
-        audioManager.setBgmVolume(0.4);
-      }
-    }
-  }, [gameState]);
 
   const fetchGlobalRank = async (currentScore: number) => {
     if (!user) return;
@@ -211,7 +190,8 @@ const Game = () => {
         p_best_combo: stats.maxCombo,
         p_perfect_codes: stats.perfectCodes,
         p_disruptors: stats.disruptorsDestroyed,
-        p_trump_cards: stats.trumpCards,
+        // The 500kg rescue was retired; the column stays for old data.
+        p_trump_cards: 0,
         p_perfect_run: stats.mistakes === 0 ? 1 : 0,
         p_best_round: level,
         p_fastest_ms: stats.fastestCodeMs,
@@ -220,6 +200,17 @@ const Game = () => {
       .then(({ error }) => {
         if (error) console.debug("record_run skipped:", error.message);
       });
+
+    // Per-category totals go in their own call: if the column/function is not
+    // set up yet, only the new counters are skipped, never the run itself.
+    const categories = stats.categoryDeployments;
+    if (Object.keys(categories).length > 0) {
+      void supabase
+        .rpc("record_category_run", { p_counts: categories })
+        .then(({ error }) => {
+          if (error) console.debug("category stats skipped:", error.message);
+        });
+    }
   }, [gameState]);
 
   useEffect(() => {
@@ -252,33 +243,9 @@ const Game = () => {
 
   return (
     <div className="fixed inset-0 bg-[#0a0c0c] text-white font-sans flex items-center justify-center overflow-hidden">
-      <div className={`w-full h-full bg-[#121616] relative flex flex-col items-center justify-center crt-screen border-x-[2px] md:border-x-[6px] border-[#1a1f1f] overflow-hidden ${gameState === 'strike' ? 'animate-shake' : ''}`}>
+      <div className={`w-full h-full bg-[#121616] relative flex flex-col items-center justify-center crt-screen border-x-[2px] md:border-x-[6px] border-[#1a1f1f] overflow-hidden`}>
         
         <div className="absolute inset-0 border-[2px] md:border-[6px] border-yellow-400/80 shadow-[inset_0_0_15px_rgba(250,204,21,0.3),0_0_15px_rgba(250,204,21,0.3)] pointer-events-none z-50" />
-
-        <div className={`fixed inset-0 z-[100] bg-black transition-opacity duration-500 ${gameState === 'strike' ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-          <video 
-            ref={videoRef}
-            src={eagleStrikeVideo}
-            className="w-full h-full object-cover"
-            playsInline
-            muted={false}
-            onTimeUpdate={(e) => {
-              const video = e.currentTarget;
-              if (gameState === "strike" && video.currentTime >= video.duration * 0.44 && video.duration > 0) {
-                video.pause();
-                setGameState("break");
-                setBreakTimeLeft(4);
-              }
-            }}
-            onEnded={() => {
-              if (gameState === "strike") {
-                setGameState("break");
-                setBreakTimeLeft(4);
-              }
-            }}
-          />
-        </div>
 
         <div className="w-full h-full z-10 flex flex-col justify-center overflow-hidden">
           <AnimatePresence mode="wait">
@@ -434,7 +401,6 @@ const Game = () => {
                         isError={lastInputCorrect === false}
                         queue={missionQueue.slice(currentQueueIndex)}
                         isDisrupted={isDisrupted}
-                        isTrumpCard={isTrumpCard}
                         activeSequence={activeSequence}
                         round={level}
                         score={score}

@@ -73,3 +73,18 @@ After running it, finish a run and open your profile: the counters should move.
 
 Note: if the app posts a run before this SQL is applied, the call fails silently
 (logged to the console only) and the run simply isn't counted.
+
+## Retired: `trump_cards`
+
+The 500kg rescue (trump card) mechanic was removed from the game. The app now
+sends `p_trump_cards: 0`, so the column keeps its historical value and never
+moves. Nothing reads it. You can drop it whenever you like:
+
+```sql
+-- optional cleanup, only if you do not want the old numbers
+alter table public.player_stats drop column if exists trump_cards;
+```
+
+Dropping it is safe as long as `record_run` still declares the argument; if you
+drop the column, also drop the `trump_cards = ...` line from the function body in
+this file's SQL and re-run it.

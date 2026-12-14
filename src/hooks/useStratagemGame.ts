@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { STRATAGEMS, Direction, Stratagem } from "@/data/stratagems";
+import { STRATAGEMS, Direction, Stratagem, StratagemCategory } from "@/data/stratagems";
 import { audioManager } from "@/utils/audio";
 import { directionFromKeyboardEvent, InputMethod } from "@/lib/keybinds";
 
@@ -18,10 +18,7 @@ const ERROR_PENALTY = 25;
 const MAX_COMBO_MULTIPLIER = 2.5;
 const LEVEL_BONUS = 120;
 const PERFECT_BONUS = 800;
-const TRUMP_CARD_POINTS = 2000;
 const DISRUPTOR_REFRESH_MS = 2500;
-const TRUMP_CARD_COOLDOWN = 5; 
-const STRUGGLE_THRESHOLD = 3; 
 
 export interface GameStats {
   roundBonus: number;
@@ -46,8 +43,8 @@ export interface GameStats {
   arrowsEntered: number;
   /** Cognitive disruptors (jammers) destroyed. */
   disruptorsDestroyed: number;
-  /** 500kg trump-card rescues used. */
-  trumpCards: number;
+  /** Stratagems completed this run, grouped by category. */
+  categoryDeployments: Partial<Record<StratagemCategory, number>>;
   /** Seconds spent in the run. */
   playtimeSeconds: number;
 }
@@ -56,7 +53,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   const inputMethodRef = useRef<InputMethod>(options.inputMethod ?? "wasd");
   inputMethodRef.current = options.inputMethod ?? "wasd";
 
-  const [gameState, setGameState] = useState<"idle" | "playing" | "break" | "gameover" | "strike">("idle");
+  const [gameState, setGameState] = useState<"idle" | "playing" | "break" | "gameover">("idle");
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [timeLeft, setTimeLeft] = useState(INITIAL_TIME);
@@ -77,7 +74,6 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   
   const [missionQueue, setMissionQueue] = useState<Stratagem[]>([]);
   const [currentQueueIndex, setCurrentQueueIndex] = useState(0);
-  const [isTrumpCard, setIsTrumpCard] = useState(false);
   
   const [mistakesInGame, setMistakesInGame] = useState(0);
   const [errorsThisStratagem, setErrorsThisStratagem] = useState(0);
@@ -97,7 +93,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     arrowsPerMinute: 0,
     arrowsEntered: 0,
     disruptorsDestroyed: 0,
-    trumpCards: 0,
+    categoryDeployments: {},
     playtimeSeconds: 0
   });
   
@@ -106,12 +102,11 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   const disruptorIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stratagemStartTimeRef = useRef<number>(0);
   const lastDisruptedRoundRef = useRef<number>(0);
-  const lastTrumpCardRoundRef = useRef<number>(-10);
   const callTimesRef = useRef<number[]>([]);
   const perfectCodesRef = useRef(0);
   const fastestRef = useRef<{ ms: number; name: string } | null>(null);
   const disruptorsRef = useRef(0);
-  const trumpCardsRef = useRef(0);
+  const categoryRef = useRef<Partial<Record<StratagemCategory, number>>>({});
   const runStartRef = useRef<number>(0);
 
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
@@ -158,16 +153,14 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     setMaxCombo(0);
     setTotalInputs(0);
     setCorrectInputs(0);
-    setIsTrumpCard(false);
     setIsDisrupted(false);
     setShowDisruptorDestroyed(false);
     lastDisruptedRoundRef.current = 1;
-    lastTrumpCardRoundRef.current = -10;
     callTimesRef.current = [];
     perfectCodesRef.current = 0;
     fastestRef.current = null;
     disruptorsRef.current = 0;
-    trumpCardsRef.current = 0;
+    categoryRef.current = {};
     runStartRef.current = Date.now();
     stratagemStartTimeRef.current = Date.now();
     setActiveSequence(firstRound[0].sequence);
@@ -210,7 +203,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
       arrowsPerMinute: apm,
       arrowsEntered: correctInputs,
       disruptorsDestroyed: disruptorsRef.current,
-      trumpCards: trumpCardsRef.current,
+      categoryDeployments: { ...categoryRef.current },
       playtimeSeconds: Math.round((Date.now() - runStartRef.current) / 1000)
     });
   }, [level, mistakesInGame, score, maxCombo, totalInputs, correctInputs]);
@@ -231,14 +224,12 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
       const limit = Math.floor(Math.random() * 3) + 2;
       setDisruptedLimit(limit);
       setDisruptedCount(0);
-      setIsTrumpCard(false);
       const firstFake = generateRandomSequence(nextRound[0].sequence.length);
       setActiveSequence(firstFake);
     } else {
       setIsDisrupted(false);
       setDisruptedLimit(0);
       setDisruptedCount(0);
-      setIsTrumpCard(false);
       setActiveSequence(nextRound[0].sequence);
     }
 
@@ -255,7 +246,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   }, [level]);
 
   useEffect(() => {
-    if (gameState === "playing" && isDisrupted && !isTrumpCard) {
+    if (gameState === "playing" && isDisrupted) {
       disruptorIntervalRef.current = setInterval(() => {
         const currentStrat = missionQueue[currentQueueIndex];
         if (currentStrat) {
@@ -270,7 +261,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     return () => {
       if (disruptorIntervalRef.current) clearInterval(disruptorIntervalRef.current);
     };
-  }, [gameState, isDisrupted, isTrumpCard, currentQueueIndex, missionQueue]);
+  }, [gameState, isDisrupted, currentQueueIndex, missionQueue]);
 
   const handleInput = useCallback((direction: Direction) => {
     if (gameState !== "playing" || missionQueue.length === 0) return;
@@ -284,17 +275,17 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
       
       if (nextInputIdx === activeSequence.length) {
         audioManager.playCorrect();
-        
-        if (isTrumpCard) {
-          audioManager.playEagleStrike();
-          trumpCardsRef.current += 1;
-          setScore(prev => prev + TRUMP_CARD_POINTS);
-          setGameState("strike");
-          return;
-        }
 
         const timeTaken = Date.now() - stratagemStartTimeRef.current;
         callTimesRef.current.push(timeTaken);
+
+        // Lifetime per-category counter (profile stats).
+        const completedStratagem = missionQueue[currentQueueIndex];
+        if (completedStratagem) {
+          const category = completedStratagem.category;
+          categoryRef.current[category] = (categoryRef.current[category] ?? 0) + 1;
+        }
+
         if (errorsThisStratagem === 0) perfectCodesRef.current += 1;
 
         if (!fastestRef.current || timeTaken < fastestRef.current.ms) {
@@ -351,7 +342,6 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
           setInputIndex(0);
           setErrorsThisStratagem(0);
           
-          setIsTrumpCard(false);
           if (nextIsDisrupted) {
             setActiveSequence(generateRandomSequence(nextStrat.sequence.length));
           } else {
@@ -373,28 +363,10 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
       const newErrors = errorsThisStratagem + 1;
       setErrorsThisStratagem(newErrors);
       setMistakesInGame(prev => prev + 1);
-
-      if (
-        isDisrupted && 
-        !isTrumpCard && 
-        newErrors >= STRUGGLE_THRESHOLD &&
-        level > lastTrumpCardRoundRef.current + TRUMP_CARD_COOLDOWN &&
-        Math.random() < 0.4
-      ) {
-        setIsTrumpCard(true);
-        lastTrumpCardRoundRef.current = level;
-        
-        const eagle500kg = STRATAGEMS.find(s => s.name === "Eagle 500kg Bomb") || missionQueue[currentQueueIndex];
-        missionQueue[currentQueueIndex] = eagle500kg;
-        setActiveSequence(eagle500kg.sequence);
-        setInputIndex(0);
-        
-        if (disruptorIntervalRef.current) clearInterval(disruptorIntervalRef.current);
-      }
     }
 
     setTimeout(() => setLastInputCorrect(null), 100);
-  }, [gameState, missionQueue, currentQueueIndex, inputIndex, errorsThisStratagem, activeSequence, isDisrupted, isTrumpCard, disruptedCount, disruptedLimit, combo, maxCombo, level]);
+  }, [gameState, missionQueue, currentQueueIndex, inputIndex, errorsThisStratagem, activeSequence, isDisrupted, disruptedCount, disruptedLimit, combo, maxCombo]);
 
   useEffect(() => {
     handleInputRef.current = handleInput;
@@ -466,7 +438,6 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     inputIndex,
     lastInputCorrect,
     isDisrupted,
-    isTrumpCard,
     showDisruptorDestroyed,
     activeSequence,
     stats,
