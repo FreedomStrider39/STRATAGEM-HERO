@@ -6,20 +6,11 @@ import { motion, Variants } from "framer-motion";
 import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
-import RankProgress from "@/components/RankProgress";
 
 const Welcome = () => {
   const { user, loading } = useAuth();
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMusic } =
     useMenuMusic(!loading && !user);
-
-  const localBest = React.useMemo(() => {
-    try {
-      return Number(localStorage.getItem("stratagemHeroPersonalBest")) || 0;
-    } catch {
-      return 0;
-    }
-  }, []);
 
   if (loading) return null;
 
@@ -89,15 +80,6 @@ const Welcome = () => {
               <LogIn size={16} className="md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" /> Sign In to Play
             </Link>
           </motion.div>
-
-          {localBest > 0 && (
-            <motion.div
-              variants={itemVariants}
-              className="w-full max-w-[220px] md:max-w-xs mb-6 md:mb-8"
-            >
-              <RankProgress score={localBest} />
-            </motion.div>
-          )}
 
           <motion.div variants={itemVariants} className="flex flex-col items-center gap-2 md:gap-4 w-full pt-3 md:pt-4 border-t border-white/10">
             <button

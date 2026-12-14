@@ -354,6 +354,10 @@ const Game = () => {
                 <div className="text-white/40 text-xs md:text-2xl tracking-widest mt-4 shrink-0 uppercase font-black italic">
                   Personal Best: <span className="text-yellow-400">{highScore}</span>
                 </div>
+
+                <div className="w-full max-w-[260px] mt-2 shrink-0">
+                  <RankProgress score={highScore} />
+                </div>
               </motion.div>
             )}
 
@@ -513,7 +517,7 @@ const Game = () => {
                   </div>
 
                   <div className="w-full max-w-xl">
-                    <RankProgress score={stats.totalScore} />
+                    <RankProgress score={stats.totalScore} gain={stats.totalScore} />
                   </div>
 
                   <div className="w-full flex flex-col gap-4 md:gap-6">
