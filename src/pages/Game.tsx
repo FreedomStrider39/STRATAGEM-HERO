@@ -479,137 +479,153 @@ const Game = () => {
             )}
 
             {gameState === "gameover" && (
-              <motion.div 
+              <motion.div
                 key="gameover"
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center justify-center w-full h-full z-10 px-4 md:px-6 py-2 overflow-y-auto no-scrollbar"
+                className="w-full h-full z-10 px-3 md:px-6 py-3 overflow-y-auto no-scrollbar flex flex-col items-center justify-start md:justify-center"
               >
-                <div className="flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl py-4">
-                  <div className="text-center space-y-1">
-                    <h2 className="text-3xl md:text-7xl font-black text-yellow-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(250,204,21,0.5)] leading-none uppercase">
+                <div className="w-full max-w-3xl flex flex-col items-center gap-2 md:gap-4">
+                  <div className="flex items-center justify-between w-full gap-3">
+                    <h2 className="text-2xl md:text-5xl font-black text-yellow-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(250,204,21,0.5)] leading-none uppercase">
                       GAME OVER
                     </h2>
-                    <div className="h-0.5 w-16 md:w-48 bg-yellow-400 mx-auto shadow-[0_0_10px_rgba(250,204,21,0.5)]" />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1">
                     {globalRank !== null ? (
-                      <div className="flex flex-col items-center bg-cyan-400/10 border border-cyan-400/30 px-6 py-2 backdrop-blur-md">
-                        <span className="text-[8px] md:text-xs text-cyan-400/60 font-black tracking-[0.2em] uppercase">Global Standing</span>
-                        <div className="flex items-center gap-2">
-                          <Globe className="text-cyan-400 w-4 h-4 md:w-8 md:h-8" />
-                          <span className="text-2xl md:text-5xl font-black text-cyan-400 italic uppercase tracking-tighter">#{globalRank}</span>
+                      <div className="flex items-center gap-2 bg-cyan-400/10 border border-cyan-400/30 px-3 py-1.5 backdrop-blur-md">
+                        <Globe className="text-cyan-400 w-4 h-4 md:w-6 md:h-6" />
+                        <div className="flex flex-col leading-none">
+                          <span className="text-[7px] md:text-[9px] text-cyan-400/60 font-black tracking-[0.2em] uppercase">
+                            Global
+                          </span>
+                          <span className="text-base md:text-2xl font-black text-cyan-400 italic">
+                            #{globalRank}
+                          </span>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 text-white/20 animate-pulse">
+                      <div className="flex items-center gap-2 text-white/20">
                         <Loader2 className="w-3 h-3 animate-spin" />
-                        <span className="text-[8px] font-black tracking-widest uppercase">Calculating Rank...</span>
+                        <span className="text-[8px] font-black tracking-widest uppercase">Ranking...</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 md:gap-4 w-full max-w-lg">
-                    <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-0.5">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                    <div className="bg-black/60 p-2 md:p-3 border border-white/10 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 text-white/40">
-                        <Zap size={12} className="md:w-4 md:h-4" />
-                        <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Max Combo</span>
+                        <Zap size={11} />
+                        <span className="text-[6px] md:text-[9px] font-black tracking-widest uppercase">Max Combo</span>
                       </div>
-                      <span className="text-lg md:text-3xl font-black text-yellow-400 italic">{stats.maxCombo}</span>
+                      <span className="text-lg md:text-2xl font-black text-yellow-400 italic">{stats.maxCombo}</span>
                     </div>
 
-                    <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-0.5">
+                    <div className="bg-black/60 p-2 md:p-3 border border-white/10 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 text-white/40">
-                        <Target size={12} className="md:w-4 md:h-4" />
-                        <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Accuracy</span>
+                        <Target size={11} />
+                        <span className="text-[6px] md:text-[9px] font-black tracking-widest uppercase">Accuracy</span>
                       </div>
-                      <span className="text-lg md:text-3xl font-black text-yellow-400 italic">{stats.accuracy}%</span>
+                      <span className="text-lg md:text-2xl font-black text-yellow-400 italic">{stats.accuracy}%</span>
                     </div>
 
-                    <div className="bg-black/60 p-3 md:p-5 border border-white/10 flex flex-col gap-0.5">
+                    <div className="bg-black/60 p-2 md:p-3 border border-white/10 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 text-white/40">
-                        <ShieldAlert size={12} className="md:w-4 md:h-4" />
-                        <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Mistakes</span>
+                        <ShieldAlert size={11} />
+                        <span className="text-[6px] md:text-[9px] font-black tracking-widest uppercase">Mistakes</span>
                       </div>
-                      <span className="text-lg md:text-3xl font-black text-red-500 italic">{stats.mistakes}</span>
+                      <span className="text-lg md:text-2xl font-black text-red-500 italic">{stats.mistakes}</span>
                     </div>
 
-                    <div className="bg-yellow-400/10 p-3 md:p-5 border border-yellow-400/30 flex flex-col gap-0.5">
+                    <div className="bg-yellow-400/10 p-2 md:p-3 border border-yellow-400/30 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 text-yellow-400/60">
-                        <Trophy size={12} className="md:w-4 md:h-4" />
-                        <span className="text-[7px] md:text-[10px] font-black tracking-widest uppercase">Total Score</span>
+                        <Trophy size={11} />
+                        <span className="text-[6px] md:text-[9px] font-black tracking-widest uppercase">Total Score</span>
                       </div>
-                      <span className="text-xl md:text-4xl font-black text-yellow-400 italic text-glow-yellow leading-none">{stats.totalScore.toLocaleString()}</span>
+                      <span className="text-lg md:text-2xl font-black text-yellow-400 italic text-glow-yellow leading-none">
+                        {stats.totalScore.toLocaleString()}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="w-full max-w-lg">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Activity size={12} className="text-yellow-400/60" />
-                      <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/35">Performance</span>
+                  <div className="w-full">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Activity size={11} className="text-yellow-400/60" />
+                      <span className="text-[7px] md:text-[9px] font-black tracking-[0.25em] uppercase text-white/35">
+                        Performance
+                      </span>
                       <div className="flex-1 h-px bg-white/10" />
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Stratagems Called</span>
-                        <span className="text-base md:text-2xl font-black text-white italic">{stats.codesCalled}</span>
+                    <div className="grid grid-cols-3 md:grid-cols-6 gap-1.5 md:gap-2">
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Stratagems
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-white italic">{stats.codesCalled}</span>
                       </div>
 
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Perfect Codes</span>
-                        <span className="text-base md:text-2xl font-black text-emerald-400 italic">{stats.perfectCodes}</span>
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Perfect
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-emerald-400 italic">{stats.perfectCodes}</span>
                       </div>
 
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Fastest Code</span>
-                        <span className="text-base md:text-2xl font-black text-yellow-400 italic">
-                          {stats.fastestCodeMs > 0 ? `${(stats.fastestCodeMs / 1000).toFixed(2)}s` : "—"}
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col min-w-0">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Fastest
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-yellow-400 italic">
+                          {stats.fastestCodeMs > 0 ? (stats.fastestCodeMs / 1000).toFixed(2) + "s" : "-"}
                         </span>
                         {stats.fastestCodeName && (
-                          <span className="text-[6px] md:text-[8px] font-bold uppercase tracking-wider text-white/35 truncate">
+                          <span className="text-[5px] md:text-[7px] font-bold uppercase tracking-wider text-white/35 truncate">
                             {stats.fastestCodeName}
                           </span>
                         )}
                       </div>
 
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Avg / Code</span>
-                        <span className="text-base md:text-2xl font-black text-white italic">
-                          {stats.avgCodeMs > 0 ? `${(stats.avgCodeMs / 1000).toFixed(2)}s` : "—"}
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Avg Code
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-white italic">
+                          {stats.avgCodeMs > 0 ? (stats.avgCodeMs / 1000).toFixed(2) + "s" : "-"}
                         </span>
                       </div>
 
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Arrows / Min</span>
-                        <span className="text-base md:text-2xl font-black text-cyan-400 italic">{stats.arrowsPerMinute}</span>
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Arrows/min
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-cyan-400 italic">{stats.arrowsPerMinute}</span>
                       </div>
 
-                      <div className="bg-black/50 p-2.5 md:p-3 border border-white/10 flex flex-col gap-0.5">
-                        <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">Arrows Entered</span>
-                        <span className="text-base md:text-2xl font-black text-white italic">{stats.arrowsEntered}</span>
+                      <div className="bg-black/50 p-1.5 md:p-2 border border-white/10 flex flex-col">
+                        <span className="text-[6px] md:text-[8px] font-black tracking-widest uppercase text-white/40">
+                          Arrows
+                        </span>
+                        <span className="text-sm md:text-lg font-black text-white italic">{stats.arrowsEntered}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-center gap-4 w-full">
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="text-sm md:text-xl font-black text-white italic uppercase tracking-widest">{username}</span>
-                    </div>
+                  <div className="flex flex-col md:flex-row items-center justify-between w-full gap-2 md:gap-4 mt-1">
+                    <span className="text-xs md:text-lg font-black text-white italic uppercase tracking-widest">
+                      {username}
+                    </span>
 
-                    <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-                      <motion.p 
+                    <div className="flex items-center gap-2 md:gap-3 w-full md:w-auto justify-between md:justify-end">
+                      <motion.p
                         animate={{ opacity: [0.4, 1, 0.4] }}
                         transition={{ duration: 1.5, repeat: Infinity }}
-                        className="text-yellow-400 text-[10px] md:text-base font-black tracking-[0.1em] text-center uppercase italic"
+                        className="text-yellow-400 text-[9px] md:text-xs font-black tracking-[0.1em] text-center uppercase italic whitespace-nowrap"
                       >
-                        {('ontouchstart' in window) ? 'Tap to Redeploy' : 'Press Any Key to Redeploy'}
+                        {('ontouchstart' in window) ? 'Tap to Redeploy' : 'Press Any Key'}
                       </motion.p>
-                      
-                      <button 
+
+                      <button
                         onClick={abortGame}
-                        className="w-full bg-white/5 border border-white/20 py-3 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[10px] md:text-xs font-black tracking-[0.2em] uppercase flex items-center justify-center gap-2"
+                        className="bg-white/5 border border-white/20 px-4 py-2 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[9px] md:text-xs font-black tracking-[0.2em] uppercase whitespace-nowrap"
                       >
                         Main Menu
                       </button>
