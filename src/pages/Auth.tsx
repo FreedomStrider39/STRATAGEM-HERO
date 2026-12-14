@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { STRATAGEMS } from "@/data/stratagems";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { uploadProfileImage } from "@/lib/social";
+import { INPUT_METHODS, InputMethod, isInputMethod } from "@/lib/keybinds";
 import { toast } from "sonner";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -32,6 +33,7 @@ const Auth = () => {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [favorite, setFavorite] = useState("");
+  const [inputMethod, setInputMethod] = useState<InputMethod>("wasd");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
 
@@ -52,7 +54,7 @@ const Auth = () => {
 
       const { data } = await supabase
         .from("profiles")
-        .select("username, bio, favorite_stratagem, avatar_url, banner_url")
+        .select("username, bio, favorite_stratagem, avatar_url, banner_url, input_method")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -62,6 +64,7 @@ const Auth = () => {
         setFavorite(data.favorite_stratagem || "");
         setAvatarUrl(data.avatar_url || null);
         setBannerUrl(data.banner_url || null);
+        if (isInputMethod(data.input_method)) setInputMethod(data.input_method);
       } else {
         setUsername("HELLDIVER");
       }
@@ -128,6 +131,7 @@ const Auth = () => {
             username: finalUsername,
             bio: bio.trim() ? bio.trim().slice(0, 200) : null,
             favorite_stratagem: favorite || null,
+            input_method: inputMethod,
             updated_at: new Date().toISOString(),
           },
           { onConflict: "id" }
@@ -338,6 +342,26 @@ const Auth = () => {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black tracking-widest text-white/40 mb-1 block">
+                CONTROLS
+              </label>
+              <select
+                value={inputMethod}
+                onChange={(e) => setInputMethod(e.target.value as InputMethod)}
+                className="w-full bg-black/40 border border-white/20 px-3 py-3 text-white text-xs font-bold focus:outline-none focus:border-yellow-400 transition-all"
+              >
+                {INPUT_METHODS.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {method.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[8px] font-bold tracking-widest uppercase text-white/25 mt-1">
+                Arrow keys always work too
+              </p>
             </div>
 
             <div className="border-t border-white/10 pt-4">

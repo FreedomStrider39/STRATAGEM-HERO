@@ -3,8 +3,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
-import { AuthProvider } from "./components/AuthProvider";
+import { useEffect, useRef } from "react";
+import { AuthProvider, useAuth } from "./components/AuthProvider";
+import { supabase } from "./integrations/supabase/client";
 import { hasRecoveryLink, consumeRecoveryLink } from "./integrations/supabase/client";
 import Game from "./pages/Game";
 import Stats from "./pages/Stats";
@@ -17,6 +18,7 @@ import Encyclopedia from "./pages/Encyclopedia";
 import ResetPassword from "./pages/ResetPassword";
 import Social from "./pages/Social";
 import Profile from "./pages/Profile";
+import InputSetup from "./pages/InputSetup";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +50,40 @@ const RecoveryGate = () => {
 };
 
 /**
+ * First sign-in: if the player has not chosen a control scheme yet, send them
+ * to /setup once. Failures are ignored so a missing column can never block the
+ * game.
+ */
+const InputSetupGate = () => {
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const checkedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    if (pathname === "/setup") {
+      checkedRef.current = user.id;
+      return;
+    }
+    if (checkedRef.current === user.id) return;
+    checkedRef.current = user.id;
+
+    supabase
+      .from("profiles")
+      .select("input_method")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) return;
+        if (!data?.input_method) navigate("/setup", { replace: true });
+      });
+  }, [user, loading, pathname, navigate]);
+
+  return null;
+};
+
+/**
  * Catch-all for unknown routes.
  *
  * A recovery link's token fragment (`#access_token=...`) reaches the router as
@@ -69,10 +105,12 @@ const App = () => {
           
           <HashRouter>
             <RecoveryGate />
+            <InputSetupGate />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
               <Route path="/game" element={<Game />} />
+              <Route path="/setup" element={<InputSetup />} />
               <Route path="/stats" element={<Stats />} />
               <Route path="/social" element={<Social />} />
               <Route path="/u/:username" element={<Profile />} />

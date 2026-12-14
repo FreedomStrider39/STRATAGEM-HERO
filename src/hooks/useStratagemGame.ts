@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { STRATAGEMS, Direction, Stratagem } from "@/data/stratagems";
 import { audioManager } from "@/utils/audio";
-import { directionFromKeyboardEvent } from "@/lib/keybinds";
+import { directionFromKeyboardEvent, InputMethod } from "@/lib/keybinds";
 
 const INITIAL_TIME = 45;
 const MAX_TIME = 45;
@@ -52,7 +52,10 @@ export interface GameStats {
   playtimeSeconds: number;
 }
 
-export const useStratagemGame = () => {
+export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) => {
+  const inputMethodRef = useRef<InputMethod>(options.inputMethod ?? "wasd");
+  inputMethodRef.current = options.inputMethod ?? "wasd";
+
   const [gameState, setGameState] = useState<"idle" | "playing" | "break" | "gameover" | "strike">("idle");
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
@@ -434,7 +437,7 @@ export const useStratagemGame = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const direction = directionFromKeyboardEvent(e);
+      const direction = directionFromKeyboardEvent(e, inputMethodRef.current);
       if (!direction) return;
       e.preventDefault();
       handleInputRef.current(direction);

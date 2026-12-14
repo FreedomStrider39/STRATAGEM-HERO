@@ -1,64 +1,83 @@
 import type { Direction } from "@/data/stratagems";
 
-/**
- * Physical key positions (KeyboardEvent.code).
- *
- * These are layout-independent: on AZERTY the key labelled Z sits at the
- * physical KeyW position, so ZQSD users get the same behaviour as WASD users
- * without us hard-coding per-layout letters.
- */
-const CODE_TO_DIRECTION: Record<string, Direction> = {
+export type InputMethod = "wasd" | "arrows" | "ijkl" | "numpad";
+
+export const INPUT_METHODS: { id: InputMethod; label: string; hint: string }[] = [
+  { id: "wasd", label: "WASD / ZQSD", hint: "Left-hand cluster — works on QWERTY and AZERTY" },
+  { id: "arrows", label: "Arrow keys", hint: "Arrow keys only" },
+  { id: "ijkl", label: "IJKL", hint: "Right-hand cluster" },
+  { id: "numpad", label: "Numpad", hint: "8 / 2 / 4 / 6" },
+];
+
+export const isInputMethod = (value: unknown): value is InputMethod =>
+  value === "wasd" || value === "arrows" || value === "ijkl" || value === "numpad";
+
+export const inputMethodHint = (method: InputMethod) => {
+  switch (method) {
+    case "arrows":
+      return "Arrows only";
+    case "ijkl":
+      return "Arrows · IJKL";
+    case "numpad":
+      return "Arrows · Numpad";
+    default:
+      return "Arrows · WASD / ZQSD";
+  }
+};
+
+/** Arrow keys always work, whatever the chosen method. */
+const ARROW_CODES: Record<string, Direction> = {
   ArrowUp: "U",
   ArrowDown: "D",
   ArrowLeft: "L",
   ArrowRight: "R",
-  KeyW: "U",
-  KeyS: "D",
-  KeyA: "L",
-  KeyD: "R",
-  Numpad8: "U",
-  Numpad2: "D",
-  Numpad4: "L",
-  Numpad6: "R",
 };
 
-/** Letter fallbacks (key value, lower-cased) for browsers without `code`. */
-const KEY_TO_DIRECTION: Record<string, Direction> = {
+const ARROW_KEYS: Record<string, Direction> = {
   arrowup: "U",
   arrowdown: "D",
   arrowleft: "L",
   arrowright: "R",
-  w: "U",
-  z: "U",
-  s: "D",
-  a: "L",
-  q: "L",
-  d: "R",
 };
 
 /**
- * Maps a key press to a stratagem direction, or null when it is not one.
- *
- * Resolution order is deliberate:
- * 1. Ignore shortcuts, IME composition and auto-repeat.
- * 2. If the browser reports a physical code, use ONLY that. This keeps the
- *    WASD cluster working identically on QWERTY (WASD) and AZERTY (ZQSD), and
- *    stops stray letters like Q or Z on a QWERTY keyboard from firing.
- * 3. Only when there is no code (old browsers, synthetic events) fall back to
- *    the letter value, which is what key presses from AZERTY look like.
+ * Physical key positions per method. `code` is layout-independent, so the
+ * WASD cluster is also the AZERTY ZQSD cluster.
  */
-export const directionFromKeyboardEvent = (event: KeyboardEvent): Direction | null => {
-  // Never swallow browser/OS shortcuts.
-  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+const CLUSTER_CODES: Record<InputMethod, Record<string, Direction>> = {
+  wasd: { KeyW: "U", KeyA: "L", KeyS: "D", KeyD: "R" },
+  arrows: {},
+  ijkl: { KeyI: "U", KeyJ: "L", KeyK: "D", KeyL: "R" },
+  numpad: { Numpad8: "U", Numpad2: "D", Numpad4: "L", Numpad6: "R" },
+};
 
-  // Don't fire while an IME is composing, or on held-key auto-repeat.
+/** Letter fallbacks for browsers that don't report `code`. */
+const CLUSTER_KEYS: Record<InputMethod, Record<string, Direction>> = {
+  wasd: { w: "U", z: "U", a: "L", q: "L", s: "D", d: "R" },
+  arrows: {},
+  ijkl: { i: "U", j: "L", k: "D", l: "R" },
+  numpad: { "8": "U", "2": "D", "4": "L", "6": "R" },
+};
+
+/**
+ * Resolves a key press to a direction.
+ *
+ * Order: ignore shortcuts/IME/repeat -> arrows -> chosen cluster by physical
+ * code -> cluster letters only when the browser gave no code at all.
+ */
+export const directionFromKeyboardEvent = (
+  event: KeyboardEvent,
+  method: InputMethod = "wasd"
+): Direction | null => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
   if (event.isComposing || event.repeat) return null;
 
   const code = typeof event.code === "string" ? event.code : "";
+
   if (code && code !== "Unidentified") {
-    return CODE_TO_DIRECTION[code] ?? null;
+    return ARROW_CODES[code] ?? CLUSTER_CODES[method]?.[code] ?? null;
   }
 
   const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
-  return KEY_TO_DIRECTION[key] ?? null;
+  return ARROW_KEYS[key] ?? CLUSTER_KEYS[method]?.[key] ?? null;
 };

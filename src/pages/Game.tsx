@@ -16,6 +16,7 @@ import eagleStrikeVideo from "@/assets/video/eagle_strike.mp4";
 import { audioManager } from "@/utils/audio";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import RankProgress from "@/components/RankProgress";
+import { InputMethod, inputMethodHint, isInputMethod } from "@/lib/keybinds";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -29,7 +30,10 @@ const readLocalBest = () => {
 
 const Game = () => {
   const navigate = useNavigate();
-  const { user, signOut, loading: authLoading } = useAuth();  const {
+  const { user, signOut, loading: authLoading } = useAuth();
+  const [inputMethod, setInputMethod] = useState<InputMethod>("wasd");
+
+  const {
     gameState,
     setGameState,
     score,
@@ -51,7 +55,7 @@ const Game = () => {
     startGame,
     abortGame,
     handleInput
-  } = useStratagemGame();
+  } = useStratagemGame({ inputMethod });
 
   const [highScore, setHighScore] = useState(0);
   const [username, setUsername] = useState("HELLDIVER");
@@ -78,12 +82,13 @@ const Game = () => {
     try {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('username')
+        .select('username, input_method')
         .eq('id', user.id)
         .maybeSingle();
       
       if (profile) {
         setUsername(profile.username || "HELLDIVER");
+        if (isInputMethod(profile.input_method)) setInputMethod(profile.input_method);
       }
 
       const { data: leaderboard } = await supabase
@@ -356,7 +361,7 @@ const Game = () => {
                   </motion.p>
 
                   <p className="text-[7px] md:text-[10px] font-bold tracking-[0.25em] uppercase text-white/25">
-                    Arrows · WASD · ZQSD · Numpad
+                    {inputMethodHint(inputMethod)}
                   </p>
                 </div>
 
