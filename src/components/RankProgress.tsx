@@ -94,7 +94,7 @@ const RankProgress: React.FC<RankProgressProps> = ({
             {next ? next.name : "MAX RANK"}
           </span>
           <span className="text-[6px] md:text-[8px] font-bold uppercase tracking-widest text-white/25">
-            {next ? `${next.minScore.toLocaleString()} pts` : "—"}
+            {next ? `${Math.max(0, next.minScore - displayScore).toLocaleString()} pts to go` : "—"}
           </span>
         </div>
       </div>
