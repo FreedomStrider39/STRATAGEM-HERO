@@ -110,11 +110,6 @@ export const useStratagemGame = () => {
   const trumpCardsRef = useRef(0);
   const runStartRef = useRef<number>(0);
 
-  // Draws from a shuffled bag that interleaves every category, so a run sees
-  // all stratagems before any repeat and categories stay mixed.
-  const bagRef = useRef<Stratagem[]>([]);
-  const bagIndexRef = useRef(0);
-
   const handleInputRef = useRef<(dir: Direction) => void>(() => {});
 
   const getRandomDirection = (): Direction => {
@@ -132,63 +127,17 @@ export const useStratagemGame = () => {
     return 3 + Math.floor(1.9 * Math.sqrt(lvl));
   };
 
-  const shuffle = <T,>(items: T[]): T[] => {
-    const copy = [...items];
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  };
-
-  // One shuffled bag per cycle. Categories are interleaved so consecutive picks
-  // come from different categories, and nothing repeats until the bag is empty.
-  const buildStratagemBag = (): Stratagem[] => {
-    const byCategory = new Map<string, Stratagem[]>();
-    for (const strat of STRATAGEMS) {
-      const list = byCategory.get(strat.category);
-      if (list) list.push(strat);
-      else byCategory.set(strat.category, [strat]);
-    }
-
-    const lists = shuffle([...byCategory.values()].map((list) => shuffle(list)));
-    const bag: Stratagem[] = [];
-    let remaining = true;
-    while (remaining) {
-      remaining = false;
-      for (const list of lists) {
-        const next = list.shift();
-        if (next) {
-          bag.push(next);
-          remaining = true;
-        }
-      }
-    }
-    return bag;
-  };
-
-  const nextStratagem = (): Stratagem => {
-    if (bagIndexRef.current >= bagRef.current.length) {
-      bagRef.current = buildStratagemBag();
-      bagIndexRef.current = 0;
-    }
-    return bagRef.current[bagIndexRef.current++];
-  };
-
   const generateRound = (size: number) => {
+    // Pure random: every stratagem has the same chance on every pick.
     const round: Stratagem[] = [];
     for (let i = 0; i < size; i++) {
-      round.push(nextStratagem());
+      round.push(STRATAGEMS[Math.floor(Math.random() * STRATAGEMS.length)]);
     }
     return round;
   };
   const startGame = () => {
     audioManager.playStart();
     audioManager.startBgm();
-
-    // Fresh bag every run.
-    bagRef.current = [];
-    bagIndexRef.current = 0;
 
     const firstRoundSize = getRoundSize(1);
     const firstRound = generateRound(firstRoundSize);
