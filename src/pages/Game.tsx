@@ -361,7 +361,7 @@ const Game = () => {
                 </div>
                 
                 <div className="text-white/40 text-xs md:text-2xl tracking-widest mt-4 shrink-0 uppercase font-black italic">
-                  Personal Best: <span className="text-yellow-400">{highScore}</span>
+                  Personal Best: <span className="text-yellow-400">{highScore.toLocaleString()}</span>
                 </div>
 
                 <div className="w-full max-w-[260px] mt-2 shrink-0">

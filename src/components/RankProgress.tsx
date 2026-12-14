@@ -9,18 +9,18 @@ interface RankProgressProps {
   score: number;
   /** Where the bar starts (e.g. the previous record). Defaults to 0. */
   from?: number;
-  /** Show the difference draining into the bar as a countdown (+N -> 0). */
+  /** Show the difference draining into the bar as a yellow countdown. */
   showGain?: boolean;
   className?: string;
   animate?: boolean;
 }
 
-const ANIMATION_MS = 1300;
+const ANIMATION_MS = 2800;
 
 /**
- * RANK —— bar ——> NEXT.
- * On mount the bar fills from `from` to `score`; when `showGain` is set, the
- * difference is shown as a counter that counts down to zero as the bar rises.
+ * RANK A ─ (bar) ─> RANK B
+ * Current points under the current rank, the next rank's requirement under the
+ * next one, and the points just won counting down in yellow under the bar.
  */
 const RankProgress: React.FC<RankProgressProps> = ({
   score,
@@ -35,15 +35,17 @@ const RankProgress: React.FC<RankProgressProps> = ({
 
   const [displayScore, setDisplayScore] = useState(animate ? safeFrom : safeScore);
   const [gainLeft, setGainLeft] = useState(animate && showGain ? gainTotal : 0);
-  const [animatedProgress, setAnimatedProgress] = useState(animate ? 0 : getRankProgress(safeScore).progress);
+  const [animatedProgress, setAnimatedProgress] = useState(
+    animate ? 0 : getRankProgress(safeScore).progress
+  );
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
     const fromInfo = getRankProgress(safeFrom);
     const toInfo = getRankProgress(safeScore);
     const sameTier = fromInfo.current.name === toInfo.current.name;
-    // Crossing into a new rank resets the bar: fill the new tier from zero
-    // instead of sliding backwards against a different scale.
+    // New rank = fresh glass: fill the new tier from zero rather than sliding
+    // backwards against a different scale.
     const startProgress = sameTier ? fromInfo.progress : 0;
 
     if (!animate) {
@@ -73,13 +75,28 @@ const RankProgress: React.FC<RankProgressProps> = ({
     };
   }, [safeScore, safeFrom, gainTotal, showGain, animate]);
 
-  const { current, next, remaining } = getRankProgress(displayScore);
+  const { current, next } = getRankProgress(displayScore);
 
   return (
     <div className={cn("w-full", className)}>
-      <div className="flex items-center justify-between gap-2 text-[7px] md:text-[9px] font-black uppercase tracking-widest">
-        <span className="text-yellow-400 truncate">{current.name}</span>
-        <span className="text-white/40 truncate text-right">{next ? next.name : "MAX RANK"}</span>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col min-w-0">
+          <span className="text-[7px] md:text-[9px] font-black uppercase tracking-widest text-yellow-400 truncate">
+            {current.name}
+          </span>
+          <span className="text-[6px] md:text-[8px] font-bold uppercase tracking-widest text-white/40">
+            {displayScore.toLocaleString()} pts
+          </span>
+        </div>
+
+        <div className="flex flex-col items-end min-w-0">
+          <span className="text-[7px] md:text-[9px] font-black uppercase tracking-widest text-white/40 truncate">
+            {next ? next.name : "MAX RANK"}
+          </span>
+          <span className="text-[6px] md:text-[8px] font-bold uppercase tracking-widest text-white/25">
+            {next ? `${next.minScore.toLocaleString()} pts` : "—"}
+          </span>
+        </div>
       </div>
 
       <div className="mt-1 h-1.5 md:h-2 bg-black/60 border border-white/10 overflow-hidden">
@@ -89,13 +106,10 @@ const RankProgress: React.FC<RankProgressProps> = ({
         />
       </div>
 
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <p className="text-[6px] md:text-[8px] font-bold uppercase tracking-widest text-white/35">
-          {next ? `${remaining.toLocaleString()} pts to ${next.name}` : "Top rank reached"}
-        </p>
-
+      {/* Fixed height so the layout doesn't jump when the counter hits zero. */}
+      <div className="h-5 md:h-6 flex items-center justify-center">
         {showGain && gainTotal > 0 && gainLeft > 0 && (
-          <span className="text-[9px] md:text-[12px] font-black italic uppercase tracking-widest text-yellow-400">
+          <span className="text-[11px] md:text-sm font-black italic tracking-widest text-yellow-400">
             +{gainLeft.toLocaleString()}
           </span>
         )}
