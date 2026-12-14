@@ -483,19 +483,21 @@ const Game = () => {
                 key="gameover"
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full h-full z-10 px-3 md:px-6 py-3 overflow-y-auto no-scrollbar flex flex-col items-center justify-start md:justify-center"
+                className="w-full h-full z-10 px-3 md:px-6 py-3 overflow-y-auto no-scrollbar flex flex-col items-center justify-start"
               >
                 <div className="w-full max-w-3xl flex flex-col items-center gap-2 md:gap-4">
-                  <div className="flex items-center justify-between w-full gap-3">
-                    <h2 className="text-2xl md:text-5xl font-black text-yellow-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(250,204,21,0.5)] leading-none uppercase">
-                      GAME OVER
-                    </h2>
+                  <h2 className="text-4xl md:text-7xl font-black text-yellow-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(250,204,21,0.5)] leading-none uppercase text-center">
+                    GAME OVER
+                  </h2>
+                  <div className="h-0.5 w-20 md:w-48 bg-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.5)]" />
+
+                  <div className="flex items-center justify-center">
                     {globalRank !== null ? (
                       <div className="flex items-center gap-2 bg-cyan-400/10 border border-cyan-400/30 px-3 py-1.5 backdrop-blur-md">
                         <Globe className="text-cyan-400 w-4 h-4 md:w-6 md:h-6" />
                         <div className="flex flex-col leading-none">
                           <span className="text-[7px] md:text-[9px] text-cyan-400/60 font-black tracking-[0.2em] uppercase">
-                            Global
+                            Global Standing
                           </span>
                           <span className="text-base md:text-2xl font-black text-cyan-400 italic">
                             #{globalRank}
@@ -610,17 +612,9 @@ const Game = () => {
                   </div>
 
                   <div className="flex flex-col items-center gap-1.5 md:gap-2 w-full mt-1">
-                    <span className="text-xs md:text-base font-black text-white italic uppercase tracking-widest">
+                    <span className="text-sm md:text-xl font-black text-white italic uppercase tracking-widest">
                       {username}
                     </span>
-
-                    <motion.p
-                      animate={{ opacity: [0.4, 1, 0.4] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                      className="text-yellow-400 text-[9px] md:text-xs font-black tracking-[0.1em] text-center uppercase italic"
-                    >
-                      {('ontouchstart' in window) ? 'Tap to Redeploy' : 'Press Any Key to Redeploy'}
-                    </motion.p>
 
                     <button
                       onClick={abortGame}
