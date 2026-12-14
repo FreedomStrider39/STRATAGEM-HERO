@@ -6,7 +6,7 @@ import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -52,7 +52,11 @@ const Game = () => {
   } = useStratagemGame({ inputMethod });
 
   const [highScore, setHighScore] = useState(0);
-  const [username, setUsername] = useState("HELLDIVER");
+  // Name read from the profile row. Deliberately not derived from the volatile
+  // auth state: a token refresh or a tab waking up must not make the Profile
+  // link vanish from the menu.
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const username = profileName ?? "HELLDIVER";
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,7 +84,7 @@ const Game = () => {
         .maybeSingle();
       
       if (profile) {
-        setUsername(profile.username || "HELLDIVER");
+        setProfileName(profile.username || null);
         if (isInputMethod(profile.input_method)) setInputMethod(profile.input_method);
       }
 
@@ -254,9 +258,9 @@ const Game = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="flex flex-col items-center text-center w-full h-full justify-center gap-4 md:gap-8 overflow-hidden py-4"
+                className="flex flex-col items-center text-center w-full h-full justify-start gap-4 md:gap-8 overflow-y-auto overflow-x-hidden py-4"
               >
-                <div className="flex flex-col items-center shrink-0">
+                <div className="flex flex-col items-center shrink-0 mt-auto">
                   <h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white mb-1 md:mb-2 italic drop-shadow-[0_0_40px_rgba(255,255,255,0.3)] leading-none uppercase">
                     Stratagem Hero <span className="text-yellow-400">2</span>
                   </h1>
@@ -282,12 +286,30 @@ const Game = () => {
                       <Link to="/social" className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase">
                         <Users size={12} className="md:w-5 md:h-5" /> Social
                       </Link>
-                      {user && (
+                      {/* Always exactly one identity slot, so the row never
+                          changes shape: Profile when the name is known,
+                          Profile (edit screen) when signed in but unnamed,
+                          Sign In when there is no session at all. */}
+                      {profileName ? (
                         <Link
-                          to={`/u/${encodeURIComponent(username)}`}
+                          to={`/u/${encodeURIComponent(profileName)}`}
                           className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
                         >
                           <UserIcon size={12} className="md:w-5 md:h-5" /> Profile
+                        </Link>
+                      ) : user ? (
+                        <Link
+                          to="/auth"
+                          className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
+                        >
+                          <UserIcon size={12} className="md:w-5 md:h-5" /> Profile
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/login"
+                          className="text-[10px] md:text-sm font-bold text-white/40 hover:text-yellow-400 flex items-center gap-1 transition-colors uppercase"
+                        >
+                          <LogIn size={12} className="md:w-5 md:h-5" /> Sign In
                         </Link>
                       )}
                       <button
@@ -331,7 +353,7 @@ const Game = () => {
                   Personal Best: <span className="text-yellow-400">{highScore.toLocaleString()}</span>
                 </div>
 
-                <div className="w-full max-w-[260px] mt-2 shrink-0">
+                <div className="w-full max-w-[260px] mt-2 mb-auto shrink-0">
                   <RankProgress score={highScore} />
                 </div>
               </motion.div>
