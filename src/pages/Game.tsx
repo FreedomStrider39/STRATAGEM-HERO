@@ -609,27 +609,25 @@ const Game = () => {
                     </div>
                   </div>
 
-                  <div className="flex flex-col md:flex-row items-center justify-between w-full gap-2 md:gap-4 mt-1">
-                    <span className="text-xs md:text-lg font-black text-white italic uppercase tracking-widest">
+                  <div className="flex flex-col items-center gap-1.5 md:gap-2 w-full mt-1">
+                    <span className="text-xs md:text-base font-black text-white italic uppercase tracking-widest">
                       {username}
                     </span>
 
-                    <div className="flex items-center gap-2 md:gap-3 w-full md:w-auto justify-between md:justify-end">
-                      <motion.p
-                        animate={{ opacity: [0.4, 1, 0.4] }}
-                        transition={{ duration: 1.5, repeat: Infinity }}
-                        className="text-yellow-400 text-[9px] md:text-xs font-black tracking-[0.1em] text-center uppercase italic whitespace-nowrap"
-                      >
-                        {('ontouchstart' in window) ? 'Tap to Redeploy' : 'Press Any Key'}
-                      </motion.p>
+                    <motion.p
+                      animate={{ opacity: [0.4, 1, 0.4] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                      className="text-yellow-400 text-[9px] md:text-xs font-black tracking-[0.1em] text-center uppercase italic"
+                    >
+                      {('ontouchstart' in window) ? 'Tap to Redeploy' : 'Press Any Key to Redeploy'}
+                    </motion.p>
 
-                      <button
-                        onClick={abortGame}
-                        className="bg-white/5 border border-white/20 px-4 py-2 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[9px] md:text-xs font-black tracking-[0.2em] uppercase whitespace-nowrap"
-                      >
-                        Main Menu
-                      </button>
-                    </div>
+                    <button
+                      onClick={abortGame}
+                      className="w-full max-w-[260px] bg-white/5 border border-white/20 px-4 py-2 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[9px] md:text-xs font-black tracking-[0.2em] uppercase"
+                    >
+                      Main Menu
+                    </button>
                   </div>
                 </div>
               </motion.div>
