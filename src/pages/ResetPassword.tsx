@@ -36,7 +36,7 @@ const ResetPassword = () => {
   }, [user?.email]);
 
   const hasSession = Boolean(session);
-  const linkExpired = isRecoveryLinkExpired && !hasSession;
+  const linkExpired = isRecoveryLinkExpired() && !hasSession;
 
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();

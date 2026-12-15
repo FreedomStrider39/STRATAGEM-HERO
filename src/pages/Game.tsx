@@ -6,7 +6,7 @@ import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee, Flame } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -15,6 +15,7 @@ import { useMenuMusic } from "@/hooks/useMenuMusic";
 import RankProgress from "@/components/RankProgress";
 import LoadingScreen from "@/components/LoadingScreen";
 import { InputMethod, isInputMethod } from "@/lib/keybinds";
+import { StreakInfo, fetchStreak, recordDailyStreak } from "@/lib/streak";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -61,6 +62,7 @@ const Game = () => {
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
   // Start-screen anthem; only the menu (idle) plays it.
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMenuMusic } =
     useMenuMusic(gameState === "idle");
@@ -68,11 +70,15 @@ const Game = () => {
   const submissionTriggeredRef = useRef(false);
   const bestBeforeRunRef = useRef(0);
 
+  // Mode picker: press any key on idle opens this instead of starting straight away.
+  const [modePickerOpen, setModePickerOpen] = useState(false);
+
   const fetchUserData = async () => {
     const localBest = readLocalBest();
 
     if (!user) {
       setHighScore(localBest);
+      setStreak(null);
       setIsProfileLoading(false);
       return;
     }
@@ -97,6 +103,7 @@ const Game = () => {
 
       const serverBest = leaderboard?.score ?? 0;
       setHighScore(Math.max(localBest, serverBest));
+      setStreak(await fetchStreak(user.id));
     } catch (err) {
       console.error("Failed to fetch user data:", err);
       setHighScore(localBest);
@@ -217,26 +224,44 @@ const Game = () => {
     }
   }, [gameState]);
 
+  // Daily streak: finishing a run marks today as played. The server keeps it
+  // idempotent, so any number of runs in one day still adds a single day.
+  useEffect(() => {
+    if (gameState !== "gameover" || !user) return;
+    void recordDailyStreak();
+  }, [gameState, user]);
+
   useEffect(() => {
     const handleGlobalInput = (e: any) => {
-      const target = e.target as HTMLElement;
+      const target = e.target as HTMLElement | null;
+      if (!target || typeof target.closest !== 'function') return;
       if (target.closest('a') || target.closest('button') || target.closest('input')) return;
-      
-      if (gameState === "idle" || gameState === "gameover") {
+
+      if (gameState === "idle") {
+        setModePickerOpen(true);
+      } else if (gameState === "gameover") {
         startGame();
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (modePickerOpen && e.key === "Escape") {
+        setModePickerOpen(false);
       }
     };
 
     window.addEventListener("keydown", handleGlobalInput);
     window.addEventListener("mousedown", handleGlobalInput);
     window.addEventListener("touchstart", handleGlobalInput, { passive: true });
+    window.addEventListener("keyup", handleKeyUp);
 
     return () => {
       window.removeEventListener("keydown", handleGlobalInput);
       window.removeEventListener("mousedown", handleGlobalInput);
       window.removeEventListener("touchstart", handleGlobalInput);
+      window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [gameState, startGame]);
+  }, [gameState, startGame, modePickerOpen]);
   if (authLoading || isProfileLoading) {
     return <LoadingScreen variant="fixed" label="Please Wait Democratically" />;
   }
@@ -250,6 +275,7 @@ const Game = () => {
         <div className="w-full h-full z-10 flex flex-col justify-center overflow-hidden">
           <AnimatePresence mode="wait">
             {gameState === "idle" && (
+              <>
               <motion.div 
                 key="idle"
                 initial={{ opacity: 0 }}
@@ -268,6 +294,10 @@ const Game = () => {
                       <div className="flex flex-col items-start">
                         <div className="flex items-center gap-2">
                           <span className="text-white text-sm md:text-2xl font-black italic tracking-widest uppercase">{username}</span>
+                          <span className="flex items-center gap-0.5 text-orange-400" title="Daily streak">
+                            <Flame size={12} className="md:w-5 md:h-5 fill-orange-400" />
+                            <span className="text-xs md:text-xl font-black italic">{streak?.current ?? 0}</span>
+                          </span>
                         </div>
                         <span className="text-yellow-400 text-[10px] md:text-sm font-black tracking-widest uppercase italic">{getRank(highScore)}</span>
                       </div>
@@ -354,6 +384,80 @@ const Game = () => {
                   <RankProgress score={highScore} />
                 </div>
               </motion.div>
+
+              {/* Mode picker overlay — shown when you press any key on idle. */}
+              {modePickerOpen && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-6 md:p-12 overflow-y-auto"
+                >
+                  <h2 className="text-4xl md:text-6xl font-black text-yellow-400 mb-8 md:mb-12 italic tracking-tighter text-glow-yellow leading-none uppercase">
+                    Select Mode
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 w-full max-w-2xl">
+                    {/* NORMAL */}
+                    <button
+                      onClick={() => {
+                        setModePickerOpen(false);
+                        startGame();
+                      }}
+                      className="flex flex-col items-center justify-center p-8 md:p-12 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-yellow-40/50 transition-all flex-col gap-4 text-center group"
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 bg-yellow-400/20 border border-yellow-400/50 rounded-lg flex items-center justify-center gap-[3px] md:gap-1 group-hover:scale-110 transition-transform">
+                        {(["U", "R", "D", "L"] as const).map((dir) => (
+                          <svg
+                            key={dir}
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            aria-hidden="true"
+                            className={`w-3 h-3 md:w-4 md:h-4 text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.85)] ${
+                              {
+                                U: "rotate-0",
+                                R: "rotate-90",
+                                D: "rotate-180",
+                                L: "-rotate-90",
+                              }[dir]
+                            }`}
+                          >
+                            <path d="M12 2L3 11H8V22H16V11H21L12 2Z" />
+                          </svg>
+                        ))}
+                      </div>
+                      <span className="text-2xl md:text-3xl font-black text-white italic uppercase tracking-tighter">
+                        Normal
+                      </span>
+                      <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
+                        Original endless mode
+                      </p>
+                    </button>
+
+                    {/* MULTIPLAYER */}
+                    <button
+                      onClick={() => {
+                        setModePickerOpen(false);
+                        navigate("/multiplayer");
+                      }}
+                      className="flex flex-col items-center justify-center p-8 md:p-12 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-50/50 transition-all flex-col gap-4 text-center group"
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 bg-cyan-500/20 border border-cyan-500/50 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <span className="text-cyan-400 text-2xl md:text-4xl font-black">👥</span>
+                      </div>
+                      <span className="text-2xl md:text-3xl font-black text-cyan-300 italic uppercase tracking-tighter">
+                        Multiplayer
+                      </span>
+                      <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
+                        Head-to-head duel
+                      </p>
+                    </button>
+                  </div>
+                  <p className="mt-8 md:mt-12 text-white/30 text-[10px] md:text-xs font-black tracking-widest uppercase">
+                    Esc to go back
+                  </p>
+                </motion.div>
+              )}
+              </>
             )}
 
             {gameState === "playing" && (

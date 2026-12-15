@@ -21,6 +21,7 @@ import {
   Cpu,
   Crosshair,
   Flag,
+  Flame,
   Package,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +42,7 @@ import {
   sendFriendRequest,
 } from "@/lib/social";
 import { toast } from "sonner";
+import { StreakInfo, fetchStreak } from "@/lib/streak";
 
 const formatDuration = (seconds: number) => {
   if (!seconds) return "N/A";
@@ -103,6 +105,7 @@ const Profile = () => {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [stats, setStats] = useState<PlayerStats | null>(null);
   const [best, setBest] = useState<{ score: number; level: number } | null>(null);
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
   const [friendship, setFriendship] = useState<FriendEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -118,17 +121,19 @@ const Profile = () => {
         return;
       }
 
-      const [statsRow, bestRow] = await Promise.all([
+      const [statsRow, bestRow, streakRow] = await Promise.all([
         fetchPlayerStats(row.id),
         supabase
           .from("leaderboard")
           .select("score, level")
           .eq("user_id", row.id)
           .maybeSingle(),
+        fetchStreak(row.id),
       ]);
 
       setStats(statsRow);
       setBest(bestRow.data ?? null);
+      setStreak(streakRow);
 
       if (user && user.id !== row.id) {
         const mine = await fetchFriends(user.id);
@@ -278,6 +283,11 @@ const Profile = () => {
                           year: "numeric",
                         })
                       : "N/A"}
+                  </span>
+                  <span
+                    className="flex items-center gap-1 text-[9px] md:text-[10px] font-black tracking-widest uppercase text-orange-400 border border-orange-500/40 bg-orange-500/10 px-1.5 py-0.5"
+                  >
+                    <Flame size={10} className="fill-orange-400" /> {streak?.current ?? 0}
                   </span>
                 </div>
               </div>
