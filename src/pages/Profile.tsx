@@ -43,6 +43,7 @@ import {
 } from "@/lib/social";
 import { toast } from "sonner";
 import { StreakInfo, fetchStreak } from "@/lib/streak";
+import { fetchLifetimeScore } from "@/lib/ranks";
 
 const formatDuration = (seconds: number) => {
   if (!seconds) return "N/A";
@@ -106,6 +107,8 @@ const Profile = () => {
   const [stats, setStats] = useState<PlayerStats | null>(null);
   const [best, setBest] = useState<{ score: number; level: number } | null>(null);
   const [streak, setStreak] = useState<StreakInfo | null>(null);
+  // Career score across all finished runs; drives the rank badge and bar.
+  const [lifetimeScore, setLifetimeScore] = useState<number | null>(null);
   const [friendship, setFriendship] = useState<FriendEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -121,7 +124,7 @@ const Profile = () => {
         return;
       }
 
-      const [statsRow, bestRow, streakRow] = await Promise.all([
+      const [statsRow, bestRow, streakRow, lifetimeRow] = await Promise.all([
         fetchPlayerStats(row.id),
         supabase
           .from("leaderboard")
@@ -129,11 +132,13 @@ const Profile = () => {
           .eq("user_id", row.id)
           .maybeSingle(),
         fetchStreak(row.id),
+        fetchLifetimeScore(row.id),
       ]);
 
       setStats(statsRow);
       setBest(bestRow.data ?? null);
       setStreak(streakRow);
+      setLifetimeScore(lifetimeRow);
 
       if (user && user.id !== row.id) {
         const mine = await fetchFriends(user.id);
@@ -217,6 +222,9 @@ const Profile = () => {
   const isMe = user?.id === profile.id;
   const bannerColor = profile.banner_color || "#121616";
   const favorite = profile.favorite_stratagem;
+  // Rank comes from career points; fall back to best-run score only if the
+  // lifetime-rank SQL patch has not been applied yet.
+  const rankScore = lifetimeScore ?? best?.score ?? 0;
 
   return (
     <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
@@ -273,7 +281,7 @@ const Profile = () => {
                 </h1>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className="text-[9px] md:text-[10px] font-black tracking-widest uppercase bg-yellow-400 text-black px-1.5 py-0.5">
-                    {getRank(best?.score ?? 0)}
+                    {getRank(rankScore)}
                   </span>
                   <span className="flex items-center gap-1 text-[9px] md:text-[10px] font-bold tracking-widest uppercase text-white/35">
                     <CalendarDays size={10} /> Enlisted{" "}
@@ -308,7 +316,7 @@ const Profile = () => {
             </div>
 
             <div className="mt-4 w-full max-w-sm">
-              <RankProgress score={best?.score ?? 0} />
+              <RankProgress score={rankScore} />
             </div>
 
             {/* Friend actions */}
@@ -374,6 +382,12 @@ const Profile = () => {
 
         {/* Lifetime stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-4">
+          <StatCard
+            label="Career score"
+            value={lifetimeScore !== null ? lifetimeScore.toLocaleString() : "N/A"}
+            icon={<Trophy size={11} />}
+            accent="text-yellow-400"
+          />
           <StatCard
             label="Best score"
             value={best?.score ? best.score.toLocaleString() : "N/A"}

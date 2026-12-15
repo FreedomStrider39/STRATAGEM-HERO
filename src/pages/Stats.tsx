@@ -14,6 +14,8 @@ interface Entry {
   level: number;
   username: string;
   updated_at: string;
+  /** Lifetime career points (drives the rank badge). */
+  lifetime: number;
 }
 
 type Scope = "global" | "friends";
@@ -65,12 +67,26 @@ const Stats = () => {
 
       if (profileError) throw profileError;
 
+      // Lifetime totals for rank badges. Kept as a separate query so the board
+      // still loads (badges fall back to the run score) before the
+      // lifetime-rank SQL patch is applied.
+      const lifetimeById = new Map<string, number>();
+      const { data: lifetimeRows } = await supabase
+        .from("profiles")
+        .select("id, total_score")
+        .in("id", userIds);
+      for (const row of (lifetimeRows ?? []) as { id: string; total_score?: number | null }[]) {
+        const value = Number(row.total_score ?? 0);
+        if (Number.isFinite(value)) lifetimeById.set(row.id, Math.max(0, Math.floor(value)));
+      }
+
       setEntries(
         scores.map((score) => ({
           score: score.score,
           level: score.level,
           updated_at: score.updated_at || "",
           username: profiles?.find((p) => p.id === score.user_id)?.username || "HELLDIVER",
+          lifetime: lifetimeById.get(score.user_id) ?? score.score,
         }))
       );
       setError(null);
@@ -152,6 +168,10 @@ const Stats = () => {
           </button>
         </div>
 
+        <p className="text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 mb-4 -mt-2">
+          Ranked by high score · rank badges use career points
+        </p>
+
         {scope === "friends" && !user ? (
           <div className="border border-yellow-400/20 bg-yellow-400/[0.04] p-8 text-center">
             <p className="text-xs font-black tracking-widest uppercase text-yellow-400 mb-2">
@@ -203,10 +223,12 @@ const Stats = () => {
                         {entry.username}
                       </Link>
                       <span className="text-[8px] md:text-[10px] bg-yellow-400/20 text-yellow-400 px-1.5 py-0.5 font-black italic uppercase border border-yellow-400/30">
-                        {getRank(entry.score)}
+                        {getRank(entry.lifetime)}
                       </span>
                     </div>
-                    <span className="text-[10px] text-white/40 font-bold">MAX ROUND: {entry.level}</span>
+                    <span className="text-[10px] text-white/40 font-bold">
+                      MAX ROUND: {entry.level} · CAREER {entry.lifetime.toLocaleString()}
+                    </span>
                   </div>
                 </div>
                 <div className="text-right flex flex-col items-end">

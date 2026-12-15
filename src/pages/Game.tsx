@@ -16,6 +16,12 @@ import RankProgress from "@/components/RankProgress";
 import LoadingScreen from "@/components/LoadingScreen";
 import { InputMethod, isInputMethod } from "@/lib/keybinds";
 import { StreakInfo, fetchStreak, recordDailyStreak } from "@/lib/streak";
+import {
+  addLocalLifetimeScore,
+  ensureLocalLifetimeScore,
+  fetchLifetimeScore,
+  recordRunScore,
+} from "@/lib/ranks";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -63,12 +69,16 @@ const Game = () => {
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [streak, setStreak] = useState<StreakInfo | null>(null);
+  // Lifetime score across every finished Normal run; drives the player's rank.
+  const [lifetimeScore, setLifetimeScore] = useState(0);
   // Start-screen anthem; only the menu (idle) plays it.
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMenuMusic } =
     useMenuMusic(gameState === "idle");
   
   const submissionTriggeredRef = useRef(false);
   const bestBeforeRunRef = useRef(0);
+  const lifetimeBeforeRunRef = useRef(0);
+  const lifetimeRecordedRef = useRef(false);
 
   // Mode picker: press any key on idle opens this instead of starting straight away.
   const [modePickerOpen, setModePickerOpen] = useState(false);
@@ -79,6 +89,7 @@ const Game = () => {
     if (!user) {
       setHighScore(localBest);
       setStreak(null);
+      setLifetimeScore(ensureLocalLifetimeScore(localBest));
       setIsProfileLoading(false);
       return;
     }
@@ -104,6 +115,12 @@ const Game = () => {
       const serverBest = leaderboard?.score ?? 0;
       setHighScore(Math.max(localBest, serverBest));
       setStreak(await fetchStreak(user.id));
+      // Lifetime total from the server; fall back to the local total (seeded
+      // with the best run) if the lifetime-rank SQL patch is not applied yet.
+      const serverLifetime = await fetchLifetimeScore(user.id);
+      setLifetimeScore(
+        serverLifetime ?? ensureLocalLifetimeScore(Math.max(localBest, serverBest))
+      );
     } catch (err) {
       console.error("Failed to fetch user data:", err);
       setHighScore(localBest);
@@ -138,13 +155,33 @@ const Game = () => {
     setIsSubmitting(true);
     try {
       if (stats.totalScore > highScore) {
-        const { error } = await supabase
-          .from('leaderboard')
-          .upsert(
-            { user_id: user.id, score: stats.totalScore, level: level }, 
-            { onConflict: 'user_id' }
-          );
-          
+        // Submit through the server RPC: it only touches the caller's own row,
+        // only ever raises the score, and rejects implausible values.
+        const { error: rpcError } = await supabase.rpc("submit_leaderboard_score", {
+          p_score: stats.totalScore,
+          p_level: level,
+        });
+
+        let error = rpcError;
+        if (rpcError) {
+          const msg = (rpcError.message || "").toLowerCase();
+          const missing =
+            rpcError.code === "PGRST202" ||
+            msg.includes("could not find the function") ||
+            msg.includes("schema cache");
+          if (missing) {
+            // SQL patch not applied yet: fall back to the legacy direct write
+            // so the leaderboard keeps working until the setup script is run.
+            const { error: legacyError } = await supabase
+              .from('leaderboard')
+              .upsert(
+                { user_id: user.id, score: stats.totalScore, level },
+                { onConflict: 'user_id' }
+              );
+            error = legacyError;
+          }
+        }
+
         if (error) throw error;
         setHighScore(stats.totalScore);
         toast.success("NEW PERSONAL BEST RECORDED!");
@@ -174,6 +211,7 @@ const Game = () => {
   useEffect(() => {
     if (gameState === "playing") {
       bestBeforeRunRef.current = Math.max(readLocalBest(), highScore);
+      lifetimeBeforeRunRef.current = lifetimeScore;
     }
   }, [gameState]);
 
@@ -230,6 +268,29 @@ const Game = () => {
     if (gameState !== "gameover" || !user) return;
     void recordDailyStreak();
   }, [gameState, user]);
+
+  // Lifetime score: every finished run adds its score to the career total that
+  // determines rank. Signed-in players add it on the server (atomic RPC);
+  // guests - or a missing SQL patch - use the local cumulative total.
+  useEffect(() => {
+    if (gameState === "playing") {
+      lifetimeRecordedRef.current = false;
+      return;
+    }
+    if (gameState !== "gameover" || stats.totalScore <= 0) return;
+    if (lifetimeRecordedRef.current) return;
+    lifetimeRecordedRef.current = true;
+
+    const runScore = stats.totalScore;
+    if (!user) {
+      setLifetimeScore(addLocalLifetimeScore(runScore));
+      return;
+    }
+
+    void recordRunScore(runScore).then((total) => {
+      setLifetimeScore(total ?? addLocalLifetimeScore(runScore));
+    });
+  }, [gameState, user, stats.totalScore]);
 
   useEffect(() => {
     const handleGlobalInput = (e: any) => {
@@ -299,7 +360,7 @@ const Game = () => {
                             <span className="text-xs md:text-xl font-black italic">{streak?.current ?? 0}</span>
                           </span>
                         </div>
-                        <span className="text-yellow-400 text-[10px] md:text-sm font-black tracking-widest uppercase italic">{getRank(highScore)}</span>
+                        <span className="text-yellow-400 text-[10px] md:text-sm font-black tracking-widest uppercase italic">{getRank(lifetimeScore)}</span>
                       </div>
                     </div>
                     
@@ -381,7 +442,7 @@ const Game = () => {
                 </div>
 
                 <div className="w-full max-w-[260px] mt-2 mb-auto shrink-0">
-                  <RankProgress score={highScore} />
+                  <RankProgress score={lifetimeScore} />
                 </div>
               </motion.div>
 
@@ -616,9 +677,9 @@ const Game = () => {
 
                   <div className="w-full max-w-xl">
                     <RankProgress
-                      score={Math.max(bestBeforeRunRef.current, stats.totalScore)}
-                      from={bestBeforeRunRef.current}
-                      showGain={stats.totalScore > bestBeforeRunRef.current}
+                      score={lifetimeScore}
+                      from={lifetimeBeforeRunRef.current}
+                      showGain={lifetimeScore > lifetimeBeforeRunRef.current}
                     />
                   </div>
 
