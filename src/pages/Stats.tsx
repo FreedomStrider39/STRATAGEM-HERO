@@ -195,7 +195,7 @@ const Stats = () => {
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2">
                       <Link
-                        to={/u/}
+                        to={`/u/${encodeURIComponent(entry.username)}`}
                         className={`font-black tracking-widest truncate uppercase hover:text-yellow-400 transition-colors ${
                           idx === 0 ? "text-yellow-400 text-lg md:text-xl" : "text-white text-sm md:text-lg"
                         }`}

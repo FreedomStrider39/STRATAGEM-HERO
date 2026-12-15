@@ -44,7 +44,7 @@ export const consumeRecoveryLink = () => {
 };
 
 /** The recovery link was already used, or has expired. */
-export const isRecoveryLinkExpired =
+export const isRecoveryLinkExpired = () =>
   /error_code=otp_expired|error=access_denied|otp_expired/.test(initialFragment);
 
 /**

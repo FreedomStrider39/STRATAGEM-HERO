@@ -242,7 +242,10 @@ const Social = () => {
                   key={profile.id}
                   className="flex items-center justify-between bg-black/40 border border-white/10 p-2.5"
                 >
-                  <Link to={/u/} className="flex items-center gap-3 min-w-0">
+                  <Link
+                    to={`/u/${encodeURIComponent(profile.username ?? "HELLDIVER")}`}
+                    className="flex items-center gap-3 min-w-0"
+                  >
                     <PlayerAvatar profile={profile} size={34} />
                     <span className="font-black tracking-widest uppercase text-sm truncate">
                       {profile.username ?? "HELLDIVER"}
@@ -291,7 +294,7 @@ const Social = () => {
                       className="flex items-center justify-between bg-yellow-400/[0.06] border border-yellow-400/20 p-2.5"
                     >
                       <Link
-                        to={/u/}
+                        to={`/u/${encodeURIComponent(entry.user.username ?? "HELLDIVER")}`}
                         className="flex items-center gap-3 min-w-0"
                       >
                         <PlayerAvatar profile={entry.user} size={34} />
@@ -372,7 +375,7 @@ const Social = () => {
                       className="flex items-center justify-between bg-white/5 border border-white/10 p-2.5"
                     >
                       <Link
-                        to={/u/}
+                        to={`/u/${encodeURIComponent(entry.user.username ?? "HELLDIVER")}`}
                         className="flex items-center gap-3 min-w-0"
                       >
                         <PlayerAvatar profile={entry.user} size={36} />
