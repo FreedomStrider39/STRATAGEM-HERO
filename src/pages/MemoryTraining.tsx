@@ -24,6 +24,8 @@ import {
   applyTrainingAnswer,
   buildLessonQueue,
   buildReviewQueue,
+  CATEGORY_ORDER,
+  CATEGORY_PATTERNS,
   DIRECTION_ARROW,
   getMemoryStats,
   isCodePrefix,
@@ -619,6 +621,17 @@ const MemoryTraining = () => {
                           </div>
                         ))}
                       </div>
+                      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 max-w-lg">
+                        <span className="bg-purple-500/15 border border-purple-400/40 text-purple-200 px-2 py-0.5 text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase">
+                          {currentLesson.category} pattern
+                        </span>
+                        <span className="text-[7px] md:text-[9px] font-bold tracking-wider uppercase text-white/45">
+                          {CATEGORY_PATTERNS[currentLesson.category].rule}{" "}
+                          <span className="text-white/25">
+                            {CATEGORY_PATTERNS[currentLesson.category].note}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   ) : (
                     <p className="text-[9px] md:text-[11px] font-bold tracking-widest uppercase text-emerald-400/80 pt-1">
@@ -676,6 +689,34 @@ const MemoryTraining = () => {
                     Earlier icons mix into every drill, spaced out so they stay fresh.
                   </StrategyTip>
                 </div>
+
+                {/* Category pattern guide */}
+                <details
+                  open
+                  className="w-full mt-5 md:mt-6 text-left bg-white/[0.03] border border-white/10"
+                >
+                  <summary className="cursor-pointer select-none px-3.5 py-2.5 text-[9px] md:text-[11px] font-black tracking-[0.25em] uppercase text-white/50 hover:text-yellow-400 transition-colors">
+                    Category patterns — the family clues
+                  </summary>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-2 px-3.5 pb-3.5">
+                    {CATEGORY_ORDER.map((category) => (
+                      <div
+                        key={category}
+                        className="flex items-start gap-2 bg-black/30 border border-white/5 px-2.5 py-2"
+                      >
+                        <span className="text-[8px] md:text-[10px] font-black tracking-[0.15em] uppercase text-yellow-400 w-[72px] md:w-[88px] shrink-0">
+                          {category}
+                        </span>
+                        <span className="text-[8px] md:text-[10px] font-bold tracking-wider uppercase text-white/55 leading-relaxed">
+                          {CATEGORY_PATTERNS[category].rule}{" "}
+                          <span className="text-white/30">
+                            {CATEGORY_PATTERNS[category].note}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </details>
 
                 <button
                   type="button"
@@ -801,6 +842,23 @@ const MemoryTraining = () => {
                       </div>
                     </div>
                   )}
+
+                  <div className="flex flex-col items-center gap-1 max-w-lg">
+                    <div className="flex items-center gap-2">
+                      <span className="bg-white/5 border border-white/15 px-2 py-0.5 text-[8px] md:text-[10px] font-black tracking-[0.2em] uppercase text-white/60">
+                        {currentLearnCard.category}
+                      </span>
+                      <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/30">
+                        Category clue
+                      </span>
+                    </div>
+                    <p className="text-[9px] md:text-xs font-bold tracking-widest uppercase text-purple-200/80 leading-relaxed">
+                      {CATEGORY_PATTERNS[currentLearnCard.category].rule}{" "}
+                      <span className="text-white/35">
+                        {CATEGORY_PATTERNS[currentLearnCard.category].note}
+                      </span>
+                    </p>
+                  </div>
 
                   <p className="text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed">
                     Picture the icon → say the name → type the arrows once

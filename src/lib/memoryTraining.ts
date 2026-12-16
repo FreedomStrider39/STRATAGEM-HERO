@@ -40,7 +40,7 @@ export const BOX_INTERVALS_MS = [
   21 * 24 * 60 * 60 * 1000,
 ];
 
-const CATEGORY_ORDER: StratagemCategory[] = [
+export const CATEGORY_ORDER: StratagemCategory[] = [
   "Orbital",
   "Eagle",
   "Support",
@@ -50,6 +50,65 @@ const CATEGORY_ORDER: StratagemCategory[] = [
   "Emplacement",
   "Mission",
 ];
+
+export interface CategoryPattern {
+  /** Letters every code in this category starts with ("" = no common start). */
+  prefix: string;
+  /** Main family rule. */
+  rule: string;
+  /** Extra clue about what usually follows. */
+  note: string;
+}
+
+/**
+ * The family clues taught in the Learn step: every category has a code pattern
+ * that narrows down the answer before you even read the whole sequence.
+ */
+export const CATEGORY_PATTERNS: Record<StratagemCategory, CategoryPattern> = {
+  Orbital: {
+    prefix: "R",
+    rule: "Every Orbital code starts with → (right).",
+    note: "Most follow with → or ↓.",
+  },
+  Eagle: {
+    prefix: "U",
+    rule: "Every Eagle code starts with ↑ (up).",
+    note: "Most start ↑ →.",
+  },
+  Support: {
+    prefix: "D",
+    rule: "Every Support code starts with ↓ (down).",
+    note: "Most start ↓ ←.",
+  },
+  Backpack: {
+    prefix: "D",
+    rule: "Every Backpack code starts with ↓ (down).",
+    note: "Most start ↓ ↑.",
+  },
+  Vehicle: {
+    prefix: "LD",
+    rule: "Every Vehicle code starts with ← ↓.",
+    note: "Most continue with →.",
+  },
+  Sentry: {
+    prefix: "DUR",
+    rule: "Every Sentry code starts with ↓ ↑ →.",
+    note: "Only the ending changes.",
+  },
+  Emplacement: {
+    prefix: "D",
+    rule: "Every Emplacement code starts with ↓ (down).",
+    note: "Half start ↓ ←.",
+  },
+  Mission: {
+    prefix: "",
+    rule: "Mission codes share no common start.",
+    note: "Each has its own pattern — e.g. Call In Super Destroyer is ↑ ↑ ↓ ↓ ← → ← →.",
+  },
+};
+
+export const getCategoryPattern = (category: StratagemCategory): CategoryPattern =>
+  CATEGORY_PATTERNS[category];
 
 export interface TrainingCard {
   /** Stable storage key (first stratagem name in roster order). */
