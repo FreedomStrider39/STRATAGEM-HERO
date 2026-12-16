@@ -11,7 +11,6 @@ import {
   Layers,
   Repeat,
   RotateCcw,
-  Shuffle,
 } from "lucide-react";
 import { Direction } from "@/data/stratagems";
 import { directionFromKeyboardEvent, InputMethod, isInputMethod } from "@/lib/keybinds";
@@ -23,19 +22,23 @@ import StratagemIcon from "@/components/StratagemIcon";
 import TouchControls from "@/components/TouchControls";
 import {
   applyTrainingAnswer,
-  buildTrainingQueue,
+  buildLessonQueue,
+  buildReviewQueue,
   DIRECTION_ARROW,
   getMemoryStats,
   isCodePrefix,
   isCompleteCode,
-  loadMemoryProgress,
+  loadTrainingState,
   MemoryProgress,
-  resetMemoryProgress,
+  resetTrainingState,
+  saveTrainingState,
   TRAINING_CARD_BY_ID,
+  TRAINING_LESSONS,
   TrainingCard,
+  TrainingState,
 } from "@/lib/memoryTraining";
 
-type Phase = "start" | "question" | "reveal" | "summary";
+type Phase = "start" | "learn" | "question" | "reveal" | "summary";
 
 interface Feedback {
   result: "correct" | "wrong";
@@ -71,21 +74,55 @@ const ArrowGlyph: React.FC<{ dir: Direction; lit?: boolean; small?: boolean }> =
 );
 
 const StrategyTip: React.FC<{
+  step: string;
   icon: React.ReactNode;
   title: string;
   children: React.ReactNode;
-}> = ({ icon, title, children }) => (
+}> = ({ step, icon, title, children }) => (
   <div className="flex items-start gap-3 bg-white/5 border border-white/10 p-3 md:p-4 text-left">
     <div className="w-8 h-8 md:w-9 md:h-9 shrink-0 border border-purple-400/40 bg-purple-500/10 text-purple-300 flex items-center justify-center">
       {icon}
     </div>
     <div className="min-w-0">
       <p className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-purple-200/90">
-        {title}
+        {step} · {title}
       </p>
       <p className="mt-0.5 text-[9px] md:text-[11px] font-bold tracking-wider uppercase text-white/40 leading-relaxed">
         {children}
       </p>
+    </div>
+  </div>
+);
+
+/** Small icon + variant answer row used on the summary screen. */
+const CardAnswerRows: React.FC<{ card: TrainingCard; tone?: "learned" | "missed" }> = ({
+  card,
+  tone = "missed",
+}) => (
+  <div
+    className={`flex items-center gap-3 border px-3 py-2 text-left ${
+      tone === "learned"
+        ? "bg-purple-500/[0.07] border-purple-400/20"
+        : "bg-white/[0.04] border-white/10"
+    }`}
+  >
+    <div className="w-9 h-9 md:w-10 md:h-10 border border-white/10 bg-black/40 p-0.5 shrink-0 overflow-hidden">
+      <StratagemIcon url={card.iconUrl} category={card.category} className="w-full h-full" />
+    </div>
+    <div className="flex flex-col items-start min-w-0 flex-1 gap-1">
+      {card.variants.map((variant) => (
+        <div
+          key={variant.name}
+          className="flex items-center justify-between gap-2 w-full min-w-0"
+        >
+          <span className="text-[9px] md:text-[11px] font-black uppercase tracking-wider text-white/80 truncate">
+            {variant.name}
+          </span>
+          <span className="text-[10px] md:text-sm font-black tracking-[0.15em] text-yellow-400 whitespace-nowrap">
+            {variant.sequence.map((d) => DIRECTION_ARROW[d]).join(" ")}
+          </span>
+        </div>
+      ))}
     </div>
   </div>
 );
@@ -95,14 +132,19 @@ const MemoryTraining = () => {
   const [inputMethod, setInputMethod] = useState<InputMethod>("wasd");
   useMenuMusic(true);
 
-  const [progress, setProgress] = useState<MemoryProgress>(() => loadMemoryProgress());
-  const stats = getMemoryStats(progress);
+  const [training, setTraining] = useState<TrainingState>(() => loadTrainingState());
+  const stats = getMemoryStats(training.cards);
 
   const [phase, setPhase] = useState<Phase>("start");
   const [queue, setQueue] = useState<TrainingCard[]>([]);
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  // Lesson being taught (learn step), and which lesson the drill belongs to.
+  const [learnCards, setLearnCards] = useState<TrainingCard[]>([]);
+  const [learnIndex, setLearnIndex] = useState(0);
+  const [sessionLesson, setSessionLesson] = useState<number | null>(null);
 
   const [sessionTotal, setSessionTotal] = useState(0);
   const [done, setDone] = useState(0);
@@ -154,18 +196,33 @@ const MemoryTraining = () => {
   }, [user]);
 
   const currentCard = phase === "question" || phase === "reveal" ? queue[index] ?? null : null;
+  const currentLearnCard = phase === "learn" ? learnCards[learnIndex] ?? null : null;
   const typedDirs = typed.split("") as Direction[];
   const accuracy = answers > 0 ? Math.round((correctAnswers / answers) * 100) : 0;
   const missedCards = missed
     .map((id) => TRAINING_CARD_BY_ID[id])
     .filter((card): card is TrainingCard => Boolean(card));
 
-  const startSession = () => {
-    clearAuto();
-    const nextQueue = buildTrainingQueue(progress);
-    if (nextQueue.length === 0) return;
-    setQueue(nextQueue);
-    setSessionTotal(nextQueue.length);
+  const allLessonsDone = training.lesson >= TRAINING_LESSONS.length;
+  const currentLesson = allLessonsDone ? null : TRAINING_LESSONS[training.lesson];
+  const drillLabel =
+    sessionLesson !== null
+      ? `Lesson ${sessionLesson + 1} · Practice`
+      : "Review Drill";
+
+  const saveTraining = (updater: (prev: TrainingState) => TrainingState) => {
+    setTraining((prev) => {
+      const next = updater(prev);
+      saveTrainingState(next);
+      return next;
+    });
+  };
+
+  const updateCards = (updater: (cards: MemoryProgress) => MemoryProgress) => {
+    saveTraining((prev) => ({ ...prev, cards: updater(prev.cards) }));
+  };
+
+  const resetCounters = (total: number) => {
     setIndex(0);
     setTyped("");
     setFeedback(null);
@@ -175,8 +232,36 @@ const MemoryTraining = () => {
     setStreak(0);
     setBestStreak(0);
     setMissed([]);
-    setMasteredAtStart(stats.mastered);
+    setSessionTotal(total);
+    setMasteredAtStart(getMemoryStats(training.cards).mastered);
+  };
+
+  /** Start a lesson: study the new icons first, then run the recall drill. */
+  const startLesson = (lessonIndex: number) => {
+    clearAuto();
+    const lesson = TRAINING_LESSONS[lessonIndex];
+    if (!lesson) return;
+    const { learnCards: toLearn, drillQueue } = buildLessonQueue(training, lessonIndex);
+    setLearnCards(toLearn);
+    setLearnIndex(0);
+    setQueue(drillQueue);
+    setSessionLesson(lessonIndex);
     setConfirmReset(false);
+    resetCounters(drillQueue.length);
+    setPhase("learn");
+  };
+
+  /** Review-only drill (after every lesson is complete). */
+  const startReview = () => {
+    clearAuto();
+    const drill = buildReviewQueue(training.cards);
+    if (drill.length === 0) return;
+    setLearnCards([]);
+    setLearnIndex(0);
+    setQueue(drill);
+    setSessionLesson(null);
+    setConfirmReset(false);
+    resetCounters(drill.length);
     setPhase("question");
   };
 
@@ -186,6 +271,20 @@ const MemoryTraining = () => {
     setFeedback(null);
     setTyped("");
     setQueue([]);
+    setLearnCards([]);
+  };
+
+  const nextLearn = () => {
+    if (phase !== "learn") return;
+    if (learnIndex + 1 < learnCards.length) {
+      setLearnIndex((i) => i + 1);
+      return;
+    }
+    // Studied every new icon: begin the recall practice.
+    setIndex(0);
+    setTyped("");
+    setFeedback(null);
+    setPhase("question");
   };
 
   const advance = (fromQueue: TrainingCard[] = queue, fromIndex: number = index) => {
@@ -195,6 +294,17 @@ const MemoryTraining = () => {
       setIndex(next);
       setFeedback(null);
       setTyped("");
+      // Finishing a lesson's drill unlocks the next lesson.
+      if (sessionLesson !== null) {
+        saveTraining((prev) =>
+          prev.lesson > sessionLesson
+            ? prev
+            : {
+                ...prev,
+                lesson: Math.min(TRAINING_LESSONS.length, sessionLesson + 1),
+              }
+        );
+      }
       setPhase("summary");
       audioManager.playSuccess();
       return;
@@ -206,7 +316,7 @@ const MemoryTraining = () => {
   };
 
   const finishAnswer = (card: TrainingCard, correct: boolean) => {
-    setProgress((prev) => applyTrainingAnswer(prev, card.id, correct));
+    updateCards((cards) => applyTrainingAnswer(cards, card.id, correct));
     setAnswers((a) => a + 1);
 
     if (correct) {
@@ -264,8 +374,15 @@ const MemoryTraining = () => {
   };
 
   // Keep the freshest handlers for the window key listener.
-  const handlersRef = useRef({ handleDirection, handleReveal, advance, phase, feedback });
-  handlersRef.current = { handleDirection, handleReveal, advance, phase, feedback };
+  const handlersRef = useRef({
+    handleDirection,
+    handleReveal,
+    advance,
+    nextLearn,
+    phase,
+    feedback,
+  });
+  handlersRef.current = { handleDirection, handleReveal, advance, nextLearn, phase, feedback };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -284,6 +401,15 @@ const MemoryTraining = () => {
       const isSpace = e.code === "Space" || e.key === " " || e.key === "Spacebar";
       const isEnter = e.code === "Enter" || e.code === "NumpadEnter" || e.key === "Enter";
       const h = handlersRef.current;
+
+      if (h.phase === "learn") {
+        if (isSpace || isEnter) {
+          e.preventDefault();
+          h.nextLearn();
+        }
+        return;
+      }
+
       if (h.phase === "question") {
         if (isSpace) {
           e.preventDefault();
@@ -319,14 +445,14 @@ const MemoryTraining = () => {
       resetTimerRef.current = null;
     }
     setConfirmReset(false);
-    resetMemoryProgress();
-    setProgress({});
+    resetTrainingState();
+    setTraining({ lesson: 0, cards: {} });
   };
 
   const inputHint =
-    inputMethod === "arrows"
-      ? "ARROWS"
-      : `${inputMethod.toUpperCase()} OR ARROWS`;
+    inputMethod === "arrows" ? "ARROWS" : `${inputMethod.toUpperCase()} OR ARROWS`;
+  const learnedPct = Math.round((stats.learned / Math.max(1, stats.total)) * 100);
+  const lessonPct = Math.round((training.lesson / Math.max(1, TRAINING_LESSONS.length)) * 100);
 
   return (
     <div className="fixed inset-0 bg-[#0a0c0c] text-white font-sans flex items-center justify-center overflow-hidden">
@@ -356,84 +482,141 @@ const MemoryTraining = () => {
                   Memory Training
                 </h1>
                 <p className="mt-2 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/40 max-w-md leading-relaxed">
-                  Learn every stratagem from its icon alone · 10 cards per drill
+                  Learn every stratagem step by step · 5 new icons per lesson
                 </p>
 
-                {/* Mastery stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full mt-5 md:mt-8">
-                  <div className="bg-white/5 border border-purple-400/30 p-3 md:p-4 flex flex-col items-center">
+                {/* Progress summary */}
+                <div className="w-full mt-5 md:mt-7 bg-white/[0.04] border border-purple-400/25 p-3.5 md:p-5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-purple-300">
+                      {allLessonsDone
+                        ? `All ${TRAINING_LESSONS.length} lessons complete`
+                        : `Lesson ${training.lesson + 1} of ${TRAINING_LESSONS.length}`}
+                    </span>
+                    <span className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/40 tabular-nums">
+                      {stats.learned} / {stats.total} icons learned
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 md:h-2 bg-black/60 border border-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-purple-400 shadow-[0_0_12px_rgba(192,132,252,0.7)] transition-all duration-500"
+                      style={{ width: `${learnedPct}%` }}
+                    />
+                  </div>
+                  <div className="w-full h-1 bg-black/60 overflow-hidden">
+                    <div
+                      className="h-full bg-yellow-400/70 transition-all duration-500"
+                      style={{ width: `${lessonPct}%` }}
+                    />
+                  </div>
+
+                  {currentLesson ? (
+                    <div className="flex flex-col items-center gap-2 pt-1">
+                      <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/35">
+                        Up next · {currentLesson.title}
+                      </span>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {currentLesson.cards.map((card) => (
+                          <div
+                            key={card.id}
+                            title={card.label}
+                            className="flex items-center gap-2 bg-black/40 border border-white/10 pl-1.5 pr-2.5 py-1.5"
+                          >
+                            <div className="w-7 h-7 md:w-8 md:h-8 border border-white/10 bg-black/40 overflow-hidden shrink-0">
+                              <StratagemIcon
+                                url={card.iconUrl}
+                                category={card.category}
+                                className="w-full h-full"
+                              />
+                            </div>
+                            <span className="text-[7px] md:text-[9px] font-black uppercase tracking-wider text-white/70 max-w-[110px] md:max-w-[140px] truncate">
+                              {card.variants.length > 1
+                                ? card.variants.map((v) => v.name).join(" / ")
+                                : card.variants[0].name}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[9px] md:text-[11px] font-bold tracking-widest uppercase text-emerald-400/80 pt-1">
+                      Every icon learned — keep them fresh with review drills.
+                    </p>
+                  )}
+                </div>
+
+                {/* Learned / mastery stats */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full mt-3">
+                  <div className="bg-white/5 border border-purple-400/30 p-2.5 md:p-3 flex flex-col items-center">
                     <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-purple-300/70">
                       Mastered
                     </span>
-                    <span className="text-xl md:text-3xl font-black italic text-purple-300 tabular-nums">
+                    <span className="text-lg md:text-2xl font-black italic text-purple-300 tabular-nums">
                       {stats.mastered}
-                      <span className="text-xs md:text-base text-white/30"> / {stats.total}</span>
+                      <span className="text-[10px] md:text-sm text-white/30"> / {stats.total}</span>
                     </span>
                   </div>
-                  <div className="bg-white/5 border border-white/10 p-3 md:p-4 flex flex-col items-center">
+                  <div className="bg-white/5 border border-white/10 p-2.5 md:p-3 flex flex-col items-center">
                     <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
                       Learning
                     </span>
-                    <span className="text-xl md:text-3xl font-black italic text-yellow-400 tabular-nums">
+                    <span className="text-lg md:text-2xl font-black italic text-yellow-400 tabular-nums">
                       {stats.learning}
                     </span>
                   </div>
-                  <div className="bg-white/5 border border-white/10 p-3 md:p-4 flex flex-col items-center">
+                  <div className="bg-white/5 border border-white/10 p-2.5 md:p-3 flex flex-col items-center">
                     <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
                       Due now
                     </span>
-                    <span className="text-xl md:text-3xl font-black italic text-cyan-300 tabular-nums">
+                    <span className="text-lg md:text-2xl font-black italic text-cyan-300 tabular-nums">
                       {stats.dueNow}
                     </span>
                   </div>
-                  <div className="bg-white/5 border border-white/10 p-3 md:p-4 flex flex-col items-center">
+                  <div className="bg-white/5 border border-white/10 p-2.5 md:p-3 flex flex-col items-center">
                     <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
                       New
                     </span>
-                    <span className="text-xl md:text-3xl font-black italic text-white tabular-nums">
+                    <span className="text-lg md:text-2xl font-black italic text-white tabular-nums">
                       {stats.unseen}
                     </span>
                   </div>
                 </div>
 
-                {/* Mastery bar */}
-                <div className="w-full mt-3 h-1.5 md:h-2 bg-black/60 border border-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-purple-400 shadow-[0_0_12px_rgba(192,132,252,0.7)] transition-all duration-500"
-                    style={{ width: `${Math.round((stats.mastered / Math.max(1, stats.total)) * 100)}%` }}
-                  />
-                </div>
-
                 {/* Learning-science strategies */}
                 <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 mt-5 md:mt-6">
-                  <StrategyTip icon={<Repeat size={16} />} title="Active recall">
-                    The arrows are hidden. Seeing the icon and producing its code is what makes it stick.
+                  <StrategyTip step="1" icon={<Repeat size={16} />} title="Learn">
+                    Five new icons per lesson: icon, name and code side by side.
                   </StrategyTip>
-                  <StrategyTip icon={<Layers size={16} />} title="Spaced repetition">
-                    Missed cards come back sooner; mastered cards rest for days so review time goes where it matters.
+                  <StrategyTip step="2" icon={<Eye size={16} />} title="Recall">
+                    The drill hides the arrows. Missed cards return a few questions later.
                   </StrategyTip>
-                  <StrategyTip icon={<Shuffle size={16} />} title="Interleaving">
-                    Categories are mixed in every drill, so the icon itself becomes the cue.
+                  <StrategyTip step="3" icon={<Layers size={16} />} title="Review">
+                    Earlier icons mix into every drill, spaced out so they stay fresh.
                   </StrategyTip>
                 </div>
 
                 <button
                   type="button"
-                  onClick={startSession}
-                  disabled={stats.total === 0}
-                  className="mt-5 md:mt-7 w-full max-w-xs bg-yellow-400 text-black py-3.5 md:py-4 font-black text-sm md:text-base tracking-[0.2em] uppercase hover:bg-yellow-500 disabled:opacity-40 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]"
+                  onClick={() => (currentLesson ? startLesson(training.lesson) : startReview())}
+                  disabled={!currentLesson && stats.learned === 0}
+                  className="mt-5 md:mt-6 w-full max-w-sm bg-yellow-400 text-black py-3.5 md:py-4 font-black text-sm md:text-base tracking-[0.2em] uppercase hover:bg-yellow-500 disabled:opacity-40 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]"
                 >
-                  <Brain size={18} /> Start Training
+                  <Brain size={18} />{" "}
+                  {currentLesson ? `Start Lesson ${training.lesson + 1}` : "Review Drill"}
                 </button>
+                {currentLesson && (
+                  <p className="mt-2 text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30">
+                    Study first, then practice
+                    {training.lesson > 0 ? " · earlier icons are mixed in as review" : ""}
+                  </p>
+                )}
 
-                {stats.mastered + stats.learning > 0 && (
+                {(stats.learned > 0 || training.lesson > 0) && (
                   <button
                     type="button"
                     onClick={handleResetProgress}
                     className={`mt-4 text-[9px] md:text-[10px] font-black tracking-widest uppercase underline underline-offset-4 transition-colors ${
-                      confirmReset
-                        ? "text-red-400"
-                        : "text-white/25 hover:text-red-400"
+                      confirmReset ? "text-red-400" : "text-white/25 hover:text-red-400"
                     }`}
                   >
                     {confirmReset ? "Click again to erase all progress" : "Reset progress"}
@@ -443,7 +626,108 @@ const MemoryTraining = () => {
             </div>
           )}
 
-          {/* ============ QUESTION / REVEAL ============ */}
+          {/* ============ LEARN (study new icons) ============ */}
+          {phase === "learn" && currentLearnCard && (
+            <div className="w-full h-full flex flex-col overflow-hidden">
+              <div className="shrink-0 w-full px-3 md:px-6 pt-3 md:pt-5 flex flex-col items-center gap-2">
+                <div className="w-full max-w-3xl flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={goMenu}
+                    className="flex items-center gap-1 text-[9px] md:text-[11px] font-black tracking-widest uppercase text-white/40 hover:text-yellow-400 transition-colors"
+                  >
+                    <ArrowLeft size={14} /> Training Menu
+                  </button>
+                  <div className="flex items-center gap-3 md:gap-5 text-[8px] md:text-[11px] font-black uppercase tracking-widest">
+                    <span className="text-white/40">
+                      Lesson {sessionLesson !== null ? sessionLesson + 1 : 1}
+                    </span>
+                    <span className="text-purple-300 tabular-nums">
+                      Learn {learnIndex + 1}/{learnCards.length}
+                    </span>
+                  </div>
+                </div>
+                <div className="w-full max-w-md h-1.5 bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.7)] transition-all duration-300"
+                    style={{
+                      width: `${Math.round(((learnIndex + 1) / Math.max(1, learnCards.length)) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col items-center justify-center w-full relative overflow-hidden min-h-0">
+                <motion.div
+                  key={`learn-${currentLearnCard.id}-${learnIndex}`}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex flex-col items-center gap-4 md:gap-5 w-full max-w-2xl px-4 text-center"
+                >
+                  <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-purple-300/70">
+                    New stratagem · Memorize this
+                  </span>
+
+                  <div className="w-32 h-32 md:w-44 md:h-44 border-2 md:border-[4px] p-1.5 md:p-2 bg-black/40 border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)] relative overflow-hidden shrink-0">
+                    <StratagemIcon
+                      url={currentLearnCard.iconUrl}
+                      category={currentLearnCard.category}
+                      className="w-full h-full"
+                    />
+                  </div>
+
+                  {currentLearnCard.variants.length > 1 ? (
+                    <div className="flex flex-col items-center gap-2 w-full">
+                      <span className="text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-white/35">
+                        These share one icon
+                      </span>
+                      {currentLearnCard.variants.map((variant) => (
+                        <div
+                          key={variant.name}
+                          className="flex items-center justify-center gap-2 md:gap-3 flex-wrap"
+                        >
+                          <span className="text-sm md:text-xl font-black uppercase tracking-wider text-yellow-400">
+                            {variant.name}
+                          </span>
+                          <div className="flex items-center gap-0.5 md:gap-1">
+                            {variant.sequence.map((dir, i) => (
+                              <ArrowGlyph key={i} dir={dir} small />
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2.5">
+                      <h2 className="text-lg md:text-3xl font-black italic uppercase tracking-wide text-yellow-400 leading-none">
+                        {currentLearnCard.variants[0].name}
+                      </h2>
+                      <div className="flex items-center gap-1.5 md:gap-3">
+                        {currentLearnCard.variants[0].sequence.map((dir, i) => (
+                          <ArrowGlyph key={i} dir={dir} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed">
+                    Picture the icon → say the name → press the arrows
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={nextLearn}
+                    className="mt-1 bg-yellow-400 text-black px-8 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
+                  >
+                    {learnIndex + 1 < learnCards.length ? "Next Icon" : "Start Practice"}{" "}
+                    <span className="opacity-50">· Space</span>
+                  </button>
+                </motion.div>
+              </div>
+            </div>
+          )}
+
+          {/* ============ PRACTICE: QUESTION / REVEAL ============ */}
           {(phase === "question" || phase === "reveal") && (
             <div className="w-full h-full flex flex-col overflow-hidden">
               {/* Header */}
@@ -457,6 +741,7 @@ const MemoryTraining = () => {
                     <ArrowLeft size={14} /> Training Menu
                   </button>
                   <div className="flex items-center gap-3 md:gap-5 text-[8px] md:text-[11px] font-black uppercase tracking-widest">
+                    <span className="text-purple-300/80 hidden sm:inline">{drillLabel}</span>
                     <span className="text-white/40">
                       Cleared{" "}
                       <span className="text-yellow-400 tabular-nums">
@@ -474,7 +759,9 @@ const MemoryTraining = () => {
                 <div className="w-full max-w-md h-1.5 bg-white/10 overflow-hidden">
                   <div
                     className="h-full bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.7)] transition-all duration-300"
-                    style={{ width: `${sessionTotal ? Math.round((done / sessionTotal) * 100) : 0}%` }}
+                    style={{
+                      width: `${sessionTotal ? Math.round((done / sessionTotal) * 100) : 0}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -491,8 +778,8 @@ const MemoryTraining = () => {
                         feedback?.result === "wrong"
                           ? "border-red-500 shadow-[0_0_40px_rgba(239,68,68,0.35)]"
                           : feedback?.result === "correct"
-                          ? "border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.35)]"
-                          : "border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)]"
+                            ? "border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.35)]"
+                            : "border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)]"
                       }`}
                     >
                       <StratagemIcon
@@ -594,15 +881,19 @@ const MemoryTraining = () => {
             </div>
           )}
 
-          {/* ============ SESSION SUMMARY ============ */}
+          {/* ============ SUMMARY ============ */}
           {phase === "summary" && (
             <div className="w-full h-full page-scroll flex flex-col items-center px-4 py-6 md:py-10">
-              <div className="w-full max-w-2xl flex flex-col items-center gap-4 md:gap-6 text-center my-auto">
+              <div className="w-full max-w-2xl flex flex-col items-center gap-4 md:gap-5 text-center my-auto">
                 <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-purple-300/80">
-                  Memory Training
+                  {sessionLesson !== null
+                    ? `Lesson ${sessionLesson + 1} of ${TRAINING_LESSONS.length} · ${
+                        TRAINING_LESSONS[sessionLesson]?.title ?? ""
+                      }`
+                    : "Memory Training"}
                 </span>
                 <h1 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase text-yellow-400 text-glow-yellow leading-none">
-                  Drill Complete
+                  {sessionLesson !== null ? "Lesson Complete" : "Review Complete"}
                 </h1>
 
                 <div className="grid grid-cols-3 gap-2 md:gap-4 w-full max-w-lg">
@@ -639,6 +930,22 @@ const MemoryTraining = () => {
                   </p>
                 )}
 
+                {sessionLesson !== null && learnCards.length > 0 && (
+                  <div className="w-full">
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-purple-300/60">
+                        You learned
+                      </span>
+                      <div className="flex-1 h-px bg-white/10" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {learnCards.map((card) => (
+                        <CardAnswerRows key={card.id} card={card} tone="learned" />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {missedCards.length > 0 ? (
                   <div className="w-full">
                     <div className="flex items-center gap-2 mb-2.5">
@@ -649,33 +956,7 @@ const MemoryTraining = () => {
                     </div>
                     <div className="flex flex-col gap-2">
                       {missedCards.map((card) => (
-                        <div
-                          key={card.id}
-                          className="flex items-center gap-3 bg-white/[0.04] border border-white/10 px-3 py-2 text-left"
-                        >
-                          <div className="w-9 h-9 md:w-10 md:h-10 border border-white/10 bg-black/40 p-0.5 shrink-0 overflow-hidden">
-                            <StratagemIcon
-                              url={card.iconUrl}
-                              category={card.category}
-                              className="w-full h-full"
-                            />
-                          </div>
-                          <div className="flex flex-col items-start min-w-0 flex-1 gap-1">
-                            {card.variants.map((variant) => (
-                              <div
-                                key={variant.name}
-                                className="flex items-center justify-between gap-2 w-full min-w-0"
-                              >
-                                <span className="text-[9px] md:text-[11px] font-black uppercase tracking-wider text-white/80 truncate">
-                                  {variant.name}
-                                </span>
-                                <span className="text-[10px] md:text-sm font-black tracking-[0.15em] text-yellow-400 whitespace-nowrap">
-                                  {variant.sequence.map((d) => DIRECTION_ARROW[d]).join(" ")}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                        <CardAnswerRows key={card.id} card={card} />
                       ))}
                     </div>
                   </div>
@@ -686,13 +967,23 @@ const MemoryTraining = () => {
                 )}
 
                 <div className="flex flex-col sm:flex-row gap-2 md:gap-3 w-full max-w-md mt-1">
-                  <button
-                    type="button"
-                    onClick={startSession}
-                    className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
-                  >
-                    <RotateCcw size={16} /> New Drill
-                  </button>
+                  {allLessonsDone ? (
+                    <button
+                      type="button"
+                      onClick={startReview}
+                      className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
+                    >
+                      <RotateCcw size={16} /> Review Drill
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startLesson(training.lesson)}
+                      className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
+                    >
+                      Next Lesson <span className="opacity-50">· {training.lesson + 1}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={goMenu}

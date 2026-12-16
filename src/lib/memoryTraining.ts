@@ -1,29 +1,34 @@
 import { STRATAGEMS, Stratagem, StratagemCategory } from "@/data/stratagems";
 
 /**
- * Memory Training — learn every stratagem from its icon alone.
+ * Memory Training — learn every stratagem from its icon, progressively.
  *
- * Learning-science strategies baked in:
- *  - Active recall: the icon is shown with no arrows; you must produce the code.
- *  - Spaced repetition (Leitner boxes): a correct answer moves the card up a
- *    box (longer review interval); a miss sends it back to box 0 and requeues
- *    it later in the same drill.
- *  - Interleaving: categories are mixed inside each drill so the icon itself
- *    is the cue, not the surrounding list/order.
- *  - Immediate feedback with the correct answer after every attempt.
+ * The curriculum is split into small lessons (5 new icons each, grouped by
+ * category). Every lesson runs:
+ *   1. LEARN  — study card: icon + name + code side by side.
+ *   2. PRACTICE — active recall: the icon is shown with no arrows, you type
+ *      the code. Missed cards are revealed and requeued later in the drill.
+ *   3. REVIEW — a few cards from earlier lessons are mixed into each drill
+ *      (spaced repetition + interleaving) so old icons never fade.
+ *
+ * Finishing a lesson's drill (every card answered correctly) unlocks the next
+ * lesson. Progress persists in localStorage.
  *
  * Stratagems that share one icon (mission variants like the drills) are
  * grouped into one card: any of that icon's codes is accepted, and the reveal
- * lists every variant so they get learned together.
+ * lists every variant so they are learned together.
  */
 
 export const MEMORY_STORAGE_KEY = "stratagemHeroMemoryTraining";
-export const SESSION_SIZE = 10;
 export const MAX_BOX = 5;
 /** Boxes at or above this are considered mastered. */
 export const MASTERED_BOX = 4;
-/** New cards per drill (when unseen cards are available). */
-const NEW_PER_SESSION = 4;
+/** New icons taught per lesson. */
+export const LESSON_SIZE = 5;
+/** Review cards mixed into each lesson drill. */
+export const REVIEW_PER_LESSON = 4;
+/** Cards per review drill after every lesson is complete. */
+export const REVIEW_DRILL_SIZE = 10;
 
 /** Review intervals per box: now, 5 min, 1 day, 3 days, 7 days, 21 days. */
 export const BOX_INTERVALS_MS = [
@@ -35,6 +40,17 @@ export const BOX_INTERVALS_MS = [
   21 * 24 * 60 * 60 * 1000,
 ];
 
+const CATEGORY_ORDER: StratagemCategory[] = [
+  "Orbital",
+  "Eagle",
+  "Support",
+  "Backpack",
+  "Vehicle",
+  "Sentry",
+  "Emplacement",
+  "Mission",
+];
+
 export interface TrainingCard {
   /** Stable storage key (first stratagem name in roster order). */
   id: string;
@@ -44,7 +60,7 @@ export interface TrainingCard {
   variants: Stratagem[];
   /** Unique accepted codes, as letter strings like "DLULD". */
   codes: string[];
-  /** Longest code length (for the answer reveal layout). */
+  /** Longest code length. */
   maxLength: number;
   label: string;
 }
@@ -78,6 +94,45 @@ export const TRAINING_CARD_BY_ID: Record<string, TrainingCard> = Object.fromEntr
   TRAINING_CARDS.map((card) => [card.id, card])
 );
 
+export interface TrainingLesson {
+  id: string;
+  title: string;
+  category: StratagemCategory;
+  /** New icons taught in this lesson. */
+  cards: TrainingCard[];
+}
+
+const buildLessons = (): TrainingLesson[] => {
+  const byCategory = new Map<StratagemCategory, TrainingCard[]>();
+  for (const card of TRAINING_CARDS) {
+    const list = byCategory.get(card.category);
+    if (list) list.push(card);
+    else byCategory.set(card.category, [card]);
+  }
+
+  const lessons: TrainingLesson[] = [];
+  for (const category of CATEGORY_ORDER) {
+    const cards = byCategory.get(category) ?? [];
+    const parts = Math.ceil(cards.length / LESSON_SIZE);
+    for (let part = 0; part < parts; part++) {
+      const chunk = cards.slice(part * LESSON_SIZE, (part + 1) * LESSON_SIZE);
+      lessons.push({
+        id: `${category.toLowerCase()}-${part + 1}`,
+        title:
+          parts > 1
+            ? `${category} · Part ${part + 1} of ${parts}`
+            : category,
+        category,
+        cards: chunk,
+      });
+    }
+  }
+  return lessons;
+};
+
+/** Progressive curriculum: 5 new icons per lesson, grouped by category. */
+export const TRAINING_LESSONS: TrainingLesson[] = buildLessons();
+
 export interface MemoryCardState {
   box: number;
   due: number;
@@ -98,41 +153,67 @@ export const EMPTY_CARD: MemoryCardState = {
   lastSeen: null,
 };
 
-export const loadMemoryProgress = (): MemoryProgress => {
+export interface TrainingState {
+  /** Index of the next lesson to take; TRAINING_LESSONS.length = all done. */
+  lesson: number;
+  cards: MemoryProgress;
+}
+
+const sanitizeCards = (parsed: unknown): MemoryProgress => {
+  if (!parsed || typeof parsed !== "object") return {};
+  const out: MemoryProgress = {};
+  for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!value || typeof value !== "object") continue;
+    const v = value as Record<string, unknown>;
+    const num = (n: unknown) =>
+      Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0;
+    out[id] = {
+      box: Math.max(0, Math.min(MAX_BOX, Math.floor(num(v.box)))),
+      due: num(v.due),
+      seen: Math.floor(num(v.seen)),
+      correct: Math.floor(num(v.correct)),
+      wrong: Math.floor(num(v.wrong)),
+      lastSeen: v.lastSeen === null || v.lastSeen === undefined ? null : num(v.lastSeen),
+    };
+  }
+  return out;
+};
+
+export const loadTrainingState = (): TrainingState => {
   try {
     const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) return { lesson: 0, cards: {} };
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return {};
-    const out: MemoryProgress = {};
-    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!value || typeof value !== "object") continue;
-      const v = value as Record<string, unknown>;
-      const num = (n: unknown) => (Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0);
-      out[id] = {
-        box: Math.max(0, Math.min(MAX_BOX, Math.floor(num(v.box)))),
-        due: num(v.due),
-        seen: Math.floor(num(v.seen)),
-        correct: Math.floor(num(v.correct)),
-        wrong: Math.floor(num(v.wrong)),
-        lastSeen: v.lastSeen === null || v.lastSeen === undefined ? null : num(v.lastSeen),
-      };
+    if (!parsed || typeof parsed !== "object") return { lesson: 0, cards: {} };
+
+    // Current shape: { version, lesson, cards }
+    if (parsed.cards && typeof parsed.cards === "object") {
+      const lesson = Math.max(
+        0,
+        Math.min(TRAINING_LESSONS.length, Math.floor(Number(parsed.lesson) || 0))
+      );
+      return { lesson, cards: sanitizeCards(parsed.cards) };
     }
-    return out;
+
+    // Legacy shape (first release): flat card map.
+    return { lesson: 0, cards: sanitizeCards(parsed) };
   } catch {
-    return {};
+    return { lesson: 0, cards: {} };
   }
 };
 
-export const saveMemoryProgress = (progress: MemoryProgress) => {
+export const saveTrainingState = (state: TrainingState) => {
   try {
-    localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(progress));
+    localStorage.setItem(
+      MEMORY_STORAGE_KEY,
+      JSON.stringify({ version: 2, lesson: state.lesson, cards: state.cards })
+    );
   } catch {
     /* storage can be unavailable (private mode) */
   }
 };
 
-export const resetMemoryProgress = () => {
+export const resetTrainingState = () => {
   try {
     localStorage.removeItem(MEMORY_STORAGE_KEY);
   } catch {
@@ -140,21 +221,21 @@ export const resetMemoryProgress = () => {
   }
 };
 
-export const getCardState = (progress: MemoryProgress, id: string): MemoryCardState =>
-  progress[id] ?? EMPTY_CARD;
+export const getCardState = (cards: MemoryProgress, id: string): MemoryCardState =>
+  cards[id] ?? EMPTY_CARD;
 
 /**
- * Applies one answer for a card, updating its box/due time and persisting.
- * Correct: move up one box (longer interval). Wrong: back to box 0 (due now),
- * so it is requeued later in the drill and comes back first next time.
+ * Applies one answer for a card, updating its box/due time.
+ * Correct: move up one box (longer interval). Wrong: back to box 0 (due now).
+ * Pure — the caller persists the returned card map with the lesson index.
  */
 export const applyTrainingAnswer = (
-  progress: MemoryProgress,
+  cards: MemoryProgress,
   id: string,
   correct: boolean,
   now = Date.now()
 ): MemoryProgress => {
-  const previous = getCardState(progress, id);
+  const previous = getCardState(cards, id);
   const nextBox = correct ? Math.min(MAX_BOX, previous.box + 1) : 0;
   const next: MemoryCardState = {
     box: nextBox,
@@ -164,9 +245,7 @@ export const applyTrainingAnswer = (
     wrong: previous.wrong + (correct ? 0 : 1),
     lastSeen: now,
   };
-  const updated = { ...progress, [id]: next };
-  saveMemoryProgress(updated);
-  return updated;
+  return { ...cards, [id]: next };
 };
 
 const shuffle = <T,>(items: T[]): T[] => {
@@ -179,8 +258,8 @@ const shuffle = <T,>(items: T[]): T[] => {
 };
 
 /** Spreads categories apart so the same category is rarely back-to-back. */
-const interleave = (cards: TrainingCard[]): TrainingCard[] => {
-  const pool = shuffle(cards);
+const avoidAdjacentCategories = (cards: TrainingCard[]): TrainingCard[] => {
+  const pool = [...cards];
   const out: TrainingCard[] = [];
   while (pool.length > 0) {
     let Index = pool.findIndex(
@@ -193,49 +272,99 @@ const interleave = (cards: TrainingCard[]): TrainingCard[] => {
 };
 
 /**
- * Builds one drill: due reviews first (weakest boxes first), a few new cards,
- * then fills with more new cards or the soonest-due reviews if needed. The
- * result is shuffled and interleaved across categories.
+ * Merges newly taught cards with earlier review cards so new cards are tested
+ * straight away and reviews are interleaved between them.
  */
-export const buildTrainingQueue = (
-  progress: MemoryProgress,
-  size = SESSION_SIZE,
+const mergeNewWithReviews = (
+  newCards: TrainingCard[],
+  reviewCards: TrainingCard[]
+): TrainingCard[] => {
+  const fresh = shuffle(newCards);
+  const review = shuffle(reviewCards);
+  const out: TrainingCard[] = [];
+  let i = 0;
+  let j = 0;
+  let turn: 0 | 1 = 0;
+  while (i < fresh.length || j < review.length) {
+    if (turn === 0 && i < fresh.length) out.push(fresh[i++]);
+    else if (j < review.length) out.push(review[j++]);
+    else if (i < fresh.length) out.push(fresh[i++]);
+    turn = turn === 0 ? 1 : 0;
+  }
+  return avoidAdjacentCategories(out);
+};
+
+/** Earlier-lesson cards due (or weakest) for review, least-mastered first. */
+export const pickReviewCards = (
+  cards: MemoryProgress,
+  beforeLessonIndex: number,
+  count = REVIEW_PER_LESSON,
   now = Date.now()
 ): TrainingCard[] => {
-  const unseen: TrainingCard[] = [];
-  const dueReviews: { card: TrainingCard; state: MemoryCardState }[] = [];
-  const upcoming: { card: TrainingCard; state: MemoryCardState }[] = [];
-
-  for (const card of TRAINING_CARDS) {
-    const state = progress[card.id];
-    if (!state || state.seen === 0) {
-      unseen.push(card);
-      continue;
-    }
-    if (state.due <= now) dueReviews.push({ card, state });
-    else upcoming.push({ card, state });
+  const earlierIds = new Set<string>();
+  for (let i = 0; i < beforeLessonIndex && i < TRAINING_LESSONS.length; i++) {
+    for (const card of TRAINING_LESSONS[i].cards) earlierIds.add(card.id);
   }
 
-  dueReviews.sort((a, b) => a.state.box - b.state.box || a.state.due - b.state.due);
-  upcoming.sort((a, b) => a.state.due - b.state.due);
+  const candidates = [...earlierIds]
+    .map((id) => TRAINING_CARD_BY_ID[id])
+    .filter((card): card is TrainingCard => Boolean(card))
+    .map((card) => ({ card, state: cards[card.id] }))
+    .filter((entry) => entry.state && entry.state.seen > 0);
 
-  const chosen: TrainingCard[] = [];
-  const picked = new Set<string>();
-  const add = (card: TrainingCard) => {
-    if (chosen.length >= size || picked.has(card.id)) return;
-    picked.add(card.id);
-    chosen.push(card);
+  candidates.sort((a, b) => {
+    const aDue = a.state.due <= now ? 0 : 1;
+    const bDue = b.state.due <= now ? 0 : 1;
+    if (aDue !== bDue) return aDue - bDue;
+    if (a.state.box !== b.state.box) return a.state.box - b.state.box;
+    return a.state.due - b.state.due;
+  });
+
+  return candidates.slice(0, count).map((entry) => entry.card);
+};
+
+export interface LessonQueue {
+  learnCards: TrainingCard[];
+  reviewCards: TrainingCard[];
+  drillQueue: TrainingCard[];
+}
+
+/** Builds the study cards + practice queue for one lesson. */
+export const buildLessonQueue = (
+  state: TrainingState,
+  lessonIndex: number,
+  now = Date.now()
+): LessonQueue => {
+  const lesson = TRAINING_LESSONS[lessonIndex];
+  const learnCards = lesson ? [...lesson.cards] : [];
+  const reviewCards = pickReviewCards(state.cards, lessonIndex, REVIEW_PER_LESSON, now);
+  return {
+    learnCards,
+    reviewCards,
+    drillQueue: mergeNewWithReviews(learnCards, reviewCards),
   };
+};
 
-  // A small dose of new material so review stays the priority.
-  for (const card of shuffle(unseen).slice(0, Math.min(NEW_PER_SESSION, size))) add(card);
-  // Weakest due reviews fill most of the drill.
-  for (const entry of dueReviews) add(entry.card);
-  // Top up: more unseen cards when available, then the soonest upcoming.
-  for (const card of shuffle(unseen)) add(card);
-  for (const entry of upcoming) add(entry.card);
-
-  return interleave(chosen);
+/**
+ * Review-only drill used once every lesson is complete: due cards first, then
+ * the weakest boxes, then whatever is due soonest.
+ */
+export const buildReviewQueue = (
+  cards: MemoryProgress,
+  size = REVIEW_DRILL_SIZE,
+  now = Date.now()
+): TrainingCard[] => {
+  const seen = TRAINING_CARDS.map((card) => ({ card, state: cards[card.id] })).filter(
+    (entry) => entry.state && entry.state.seen > 0
+  );
+  seen.sort((a, b) => {
+    const aDue = a.state.due <= now ? 0 : 1;
+    const bDue = b.state.due <= now ? 0 : 1;
+    if (aDue !== bDue) return aDue - bDue;
+    if (a.state.box !== b.state.box) return a.state.box - b.state.box;
+    return a.state.due - b.state.due;
+  });
+  return avoidAdjacentCategories(shuffle(seen.slice(0, size).map((e) => e.card)));
 };
 
 export interface MemoryStats {
@@ -244,16 +373,17 @@ export interface MemoryStats {
   learning: number;
   unseen: number;
   dueNow: number;
+  learned: number;
 }
 
-export const getMemoryStats = (progress: MemoryProgress, now = Date.now()): MemoryStats => {
+export const getMemoryStats = (cards: MemoryProgress, now = Date.now()): MemoryStats => {
   let mastered = 0;
   let learning = 0;
   let unseen = 0;
   let dueNow = 0;
 
   for (const card of TRAINING_CARDS) {
-    const state = progress[card.id];
+    const state = cards[card.id];
     if (!state || state.seen === 0) {
       unseen++;
       continue;
@@ -263,7 +393,14 @@ export const getMemoryStats = (progress: MemoryProgress, now = Date.now()): Memo
     if (state.due <= now) dueNow++;
   }
 
-  return { total: TRAINING_CARDS.length, mastered, learning, unseen, dueNow };
+  return {
+    total: TRAINING_CARDS.length,
+    mastered,
+    learning,
+    unseen,
+    dueNow,
+    learned: mastered + learning,
+  };
 };
 
 /** True when `typed` is a valid prefix of at least one accepted code. */

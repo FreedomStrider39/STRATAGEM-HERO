@@ -547,7 +547,7 @@ const Game = () => {
                         Memory Training
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
-                        Learn icons by heart
+                        Learn icons step by step
                       </p>
                     </button>
                   </div>
