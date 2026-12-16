@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { STRATAGEMS, Direction, Stratagem, StratagemCategory } from "@/data/stratagems";
 import StratagemIcon from "@/components/StratagemIcon";
-import { ArrowLeft, Book, Search, X } from "lucide-react";
+import { ArrowLeft, Book, Brain, Search, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -187,12 +187,20 @@ const Encyclopedia = () => {
                 Stratagem Intel
               </h1>
             </div>
-            <Link
-              to="/game"
-              className="flex items-center gap-2 bg-yellow-400 text-black px-3 py-2 font-black tracking-widest text-[10px] md:text-xs uppercase hover:bg-yellow-500 transition-all shadow-[0_0_15px_rgba(250,204,21,0.3)] shrink-0"
-            >
-              <ArrowLeft size={14} /> Back
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/training"
+                className="flex items-center gap-1.5 border border-purple-400/40 text-purple-300 px-3 py-2 font-black tracking-widest text-[10px] md:text-xs uppercase hover:bg-purple-500/15 transition-all"
+              >
+                <Brain size={14} /> Train
+              </Link>
+              <Link
+                to="/game"
+                className="flex items-center gap-2 bg-yellow-400 text-black px-3 py-2 font-black tracking-widest text-[10px] md:text-xs uppercase hover:bg-yellow-500 transition-all shadow-[0_0_15px_rgba(250,204,21,0.3)]"
+              >
+                <ArrowLeft size={14} /> Back
+              </Link>
+            </div>
           </div>
 
           {/* Search - full width so the query is never squeezed by the filters */}

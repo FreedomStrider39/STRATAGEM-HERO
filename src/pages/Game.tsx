@@ -6,7 +6,7 @@ import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee, Flame } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee, Flame, Brain } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -476,7 +476,7 @@ const Game = () => {
                   <h2 className="text-4xl md:text-6xl font-black text-yellow-400 mb-8 md:mb-12 italic tracking-tighter text-glow-yellow leading-none uppercase">
                     Select Mode
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 w-full max-w-2xl">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-4xl">
                     {/* NORMAL */}
                     <button
                       onClick={() => {
@@ -529,6 +529,25 @@ const Game = () => {
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
                         Head-to-head duel
+                      </p>
+                    </button>
+
+                    {/* MEMORY TRAINING */}
+                    <button
+                      onClick={() => {
+                        setModePickerOpen(false);
+                        navigate("/training");
+                      }}
+                      className="flex flex-col items-center justify-center p-8 md:p-10 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-purple-400/50 transition-all flex-col gap-4 text-center group"
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 bg-purple-500/20 border border-purple-500/50 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Brain className="w-8 h-8 md:w-10 md:h-10 text-purple-300" />
+                      </div>
+                      <span className="text-2xl md:text-3xl font-black text-purple-300 italic uppercase tracking-tighter">
+                        Memory Training
+                      </span>
+                      <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
+                        Learn icons by heart
                       </p>
                     </button>
                   </div>
