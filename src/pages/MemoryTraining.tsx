@@ -52,11 +52,12 @@ const ROTATION: Record<Direction, string> = {
   R: "rotate-90",
 };
 
-const ArrowGlyph: React.FC<{ dir: Direction; lit?: boolean; small?: boolean }> = ({
-  dir,
-  lit = true,
-  small = false,
-}) => (
+const ArrowGlyph: React.FC<{
+  dir: Direction;
+  lit?: boolean;
+  small?: boolean;
+  tone?: "yellow" | "green";
+}> = ({ dir, lit = true, small = false, tone }) => (
   <svg
     viewBox="0 0 24 24"
     fill="currentColor"
@@ -64,9 +65,11 @@ const ArrowGlyph: React.FC<{ dir: Direction; lit?: boolean; small?: boolean }> =
     className={`shrink-0 transition-colors duration-100 ${ROTATION[dir]} ${
       small ? "w-6 h-6 md:w-8 md:h-8" : "w-9 h-9 md:w-12 md:h-12"
     } ${
-      lit
-        ? "text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.9)]"
-        : "text-[#222222]"
+      tone === "green"
+        ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.85)]"
+        : lit
+          ? "text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.9)]"
+          : "text-[#222222]"
     }`}
   >
     <path d="M12 2L3 11H8V22H16V11H21L12 2Z" />
@@ -144,6 +147,10 @@ const MemoryTraining = () => {
   // Lesson being taught (learn step), and which lesson the drill belongs to.
   const [learnCards, setLearnCards] = useState<TrainingCard[]>([]);
   const [learnIndex, setLearnIndex] = useState(0);
+  // Cued copy practice while studying: type the visible code once to lock it in.
+  const [learnTyped, setLearnTyped] = useState("");
+  const [learnLocked, setLearnLocked] = useState(false);
+  const [learnError, setLearnError] = useState(false);
   const [sessionLesson, setSessionLesson] = useState<number | null>(null);
 
   const [sessionTotal, setSessionTotal] = useState(0);
@@ -157,6 +164,7 @@ const MemoryTraining = () => {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const autoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const learnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearAuto = () => {
@@ -166,9 +174,17 @@ const MemoryTraining = () => {
     }
   };
 
+  const clearLearnTimer = () => {
+    if (learnTimerRef.current) {
+      clearTimeout(learnTimerRef.current);
+      learnTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (autoRef.current) clearTimeout(autoRef.current);
+      if (learnTimerRef.current) clearTimeout(learnTimerRef.current);
       if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     };
   }, []);
@@ -198,6 +214,7 @@ const MemoryTraining = () => {
   const currentCard = phase === "question" || phase === "reveal" ? queue[index] ?? null : null;
   const currentLearnCard = phase === "learn" ? learnCards[learnIndex] ?? null : null;
   const typedDirs = typed.split("") as Direction[];
+  const learnTypedDirs = learnTyped.split("") as Direction[];
   const accuracy = answers > 0 ? Math.round((correctAnswers / answers) * 100) : 0;
   const missedCards = missed
     .map((id) => TRAINING_CARD_BY_ID[id])
@@ -236,9 +253,17 @@ const MemoryTraining = () => {
     setMasteredAtStart(getMemoryStats(training.cards).mastered);
   };
 
+  const resetLearnInput = () => {
+    clearLearnTimer();
+    setLearnTyped("");
+    setLearnLocked(false);
+    setLearnError(false);
+  };
+
   /** Start a lesson: study the new icons first, then run the recall drill. */
   const startLesson = (lessonIndex: number) => {
     clearAuto();
+    resetLearnInput();
     const lesson = TRAINING_LESSONS[lessonIndex];
     if (!lesson) return;
     const { learnCards: toLearn, drillQueue } = buildLessonQueue(training, lessonIndex);
@@ -251,9 +276,10 @@ const MemoryTraining = () => {
     setPhase("learn");
   };
 
-  /** Review-only drill (after every lesson is complete). */
+  /** Review-only drill (learned icons, due / weakest first). */
   const startReview = () => {
     clearAuto();
+    resetLearnInput();
     const drill = buildReviewQueue(training.cards);
     if (drill.length === 0) return;
     setLearnCards([]);
@@ -267,15 +293,24 @@ const MemoryTraining = () => {
 
   const goMenu = () => {
     clearAuto();
+    clearLearnTimer();
     setPhase("start");
     setFeedback(null);
     setTyped("");
     setQueue([]);
     setLearnCards([]);
+    setLearnTyped("");
+    setLearnLocked(false);
+    setLearnError(false);
   };
 
-  const nextLearn = () => {
+  /** Moves to the next study card, or into the practice drill after the last. */
+  const advanceLearn = () => {
     if (phase !== "learn") return;
+    clearLearnTimer();
+    setLearnTyped("");
+    setLearnLocked(false);
+    setLearnError(false);
     if (learnIndex + 1 < learnCards.length) {
       setLearnIndex((i) => i + 1);
       return;
@@ -285,6 +320,32 @@ const MemoryTraining = () => {
     setTyped("");
     setFeedback(null);
     setPhase("question");
+  };
+
+  /** Cued copy practice during the Learn step: type the visible code once. */
+  const handleLearnDirection = (dir: Direction) => {
+    if (phase !== "learn" || !currentLearnCard || learnLocked) return;
+    const candidate = learnTyped + dir;
+    if (isCompleteCode(currentLearnCard, candidate)) {
+      setLearnTyped(candidate);
+      setLearnLocked(true);
+      setLearnError(false);
+      audioManager.playCorrect();
+      clearLearnTimer();
+      learnTimerRef.current = setTimeout(() => advanceLearnRef.current(), 750);
+      return;
+    }
+    if (isCodePrefix(currentLearnCard, candidate)) {
+      setLearnTyped(candidate);
+      setLearnError(false);
+      audioManager.playHit();
+      return;
+    }
+    // Wrong arrow: reset the copy attempt (no penalty in the Learn step).
+    setLearnTyped("");
+    setLearnError(true);
+    audioManager.playError();
+    setTimeout(() => setLearnError(false), 300);
   };
 
   const advance = (fromQueue: TrainingCard[] = queue, fromIndex: number = index) => {
@@ -373,16 +434,29 @@ const MemoryTraining = () => {
     finishAnswer(currentCard, false);
   };
 
-  // Keep the freshest handlers for the window key listener.
+  // Keep the freshest handlers for the window key listener and timers.
+  const advanceLearnRef = useRef<() => void>(() => {});
   const handlersRef = useRef({
     handleDirection,
+    handleLearnDirection,
     handleReveal,
     advance,
-    nextLearn,
+    advanceLearn,
     phase,
     feedback,
+    learnLocked,
   });
-  handlersRef.current = { handleDirection, handleReveal, advance, nextLearn, phase, feedback };
+  advanceLearnRef.current = advanceLearn;
+  handlersRef.current = {
+    handleDirection,
+    handleLearnDirection,
+    handleReveal,
+    advance,
+    advanceLearn,
+    phase,
+    feedback,
+    learnLocked,
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -404,8 +478,16 @@ const MemoryTraining = () => {
 
       if (h.phase === "learn") {
         if (isSpace || isEnter) {
+          if (h.learnLocked) {
+            e.preventDefault();
+            h.advanceLearn();
+          }
+          return;
+        }
+        const dir = directionFromKeyboardEvent(e, inputMethod);
+        if (dir) {
           e.preventDefault();
-          h.nextLearn();
+          h.handleLearnDirection(dir);
         }
         return;
       }
@@ -585,7 +667,7 @@ const MemoryTraining = () => {
                 {/* Learning-science strategies */}
                 <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 mt-5 md:mt-6">
                   <StrategyTip step="1" icon={<Repeat size={16} />} title="Learn">
-                    Five new icons per lesson: icon, name and code side by side.
+                    Five new icons per lesson: see the code, then type it once while it's visible.
                   </StrategyTip>
                   <StrategyTip step="2" icon={<Eye size={16} />} title="Recall">
                     The drill hides the arrows. Missed cards return a few questions later.
@@ -609,6 +691,16 @@ const MemoryTraining = () => {
                     Study first, then practice
                     {training.lesson > 0 ? " · earlier icons are mixed in as review" : ""}
                   </p>
+                )}
+
+                {currentLesson && stats.learned > 0 && (
+                  <button
+                    type="button"
+                    onClick={startReview}
+                    className="mt-3 w-full max-w-sm border border-white/20 text-white/60 py-3 font-black text-[10px] md:text-xs tracking-[0.2em] uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-all flex items-center justify-center gap-2"
+                  >
+                    <RotateCcw size={14} /> Review Drills · {stats.learned} learned
+                  </button>
                 )}
 
                 {(stats.learned > 0 || training.lesson > 0) && (
@@ -711,18 +803,59 @@ const MemoryTraining = () => {
                   )}
 
                   <p className="text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed">
-                    Picture the icon → say the name → press the arrows
+                    Picture the icon → say the name → type the arrows once
                   </p>
+
+                  {/* Cued copy practice: type the visible code once to lock it in */}
+                  <div className="flex flex-col items-center gap-2 w-full">
+                    <span
+                      className={`text-[9px] md:text-xs font-black tracking-[0.25em] uppercase ${
+                        learnLocked ? "text-emerald-400" : "text-purple-300/80"
+                      }`}
+                    >
+                      {learnLocked ? "Code locked in" : "Type the code once to lock it in"}
+                    </span>
+                    <div
+                      className={`min-h-[38px] md:min-h-[48px] flex flex-wrap items-center justify-center gap-1.5 md:gap-2.5 px-3 ${
+                        learnError ? "animate-shake" : ""
+                      }`}
+                    >
+                      {learnTypedDirs.length === 0 ? (
+                        <span className="text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-white/25">
+                          {inputHint} · Type it
+                        </span>
+                      ) : (
+                        learnTypedDirs.map((dir, i) => (
+                          <ArrowGlyph
+                            key={i}
+                            dir={dir}
+                            small
+                            tone={learnLocked ? "green" : "yellow"}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={nextLearn}
-                    className="mt-1 bg-yellow-400 text-black px-8 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
+                    onClick={advanceLearn}
+                    disabled={!learnLocked}
+                    className="mt-1 bg-yellow-400 text-black px-8 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
                   >
-                    {learnIndex + 1 < learnCards.length ? "Next Icon" : "Start Practice"}{" "}
+                    {learnLocked
+                      ? learnIndex + 1 < learnCards.length
+                        ? "Next Icon"
+                        : "Start Practice"
+                      : "Type the code"}{" "}
                     <span className="opacity-50">· Space</span>
                   </button>
                 </motion.div>
+              </div>
+
+              {/* Mobile touch controls */}
+              <div className="md:hidden shrink-0 w-full">
+                <TouchControls onInput={handleLearnDirection} />
               </div>
             </div>
           )}
