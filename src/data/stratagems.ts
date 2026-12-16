@@ -31,8 +31,8 @@ import expendableAntiTankSvg from "../assets/icons/support/expendable_anti_tank.
 import stalwartSvg from "../assets/icons/support/stalwart.svg";
 import laserCannonSvg from "../assets/icons/support/laser_cannon.svg";
 import antiMaterielRifleSvg from "../assets/icons/support/anti_materiel_rifle.svg";
-import grenadeLauncherSvg from "../assets/icons/support/grenade_launcher.svg";
 import recoillessRifleSvg from "../assets/icons/support/recoilless_rifle.svg";
+import grenadeLauncherSvg from "../assets/icons/support/grenade_launcher.svg";
 import flamethrowerSvg from "../assets/icons/support/flamethrower.svg";
 import heavyMachineGunSvg from "../assets/icons/support/heavy_machine_gun.svg";
 import autocannonSvg from "../assets/icons/support/autocannon.svg";
@@ -44,23 +44,22 @@ import spearSvg from "../assets/icons/support/spear.svg";
 import railgunSvg from "../assets/icons/support/railgun.svg";
 import waspLauncherSvg from "../assets/icons/support/wasp_launcher.svg";
 import apexSvg from "../assets/icons/support/apex.svg";
+import bulletStormSvg from "../assets/icons/support/bullet_storm.svg";
 import breachingHammerSvg from "../assets/icons/support/breaching_hammer.svg";
 import epochSvg from "../assets/icons/support/epoch.svg";
-import bulletStormSvg from "../assets/icons/support/bullet_storm.svg";
-import sterilizerSvg from "../assets/icons/support/sterilizer.svg";
 import speargunSvg from "../assets/icons/support/speargun.svg";
 import defoliationToolSvg from "../assets/icons/support/defoliation_tool.svg";
 import levellerSvg from "../assets/icons/support/leveller.svg";
+import sterilizerSvg from "../assets/icons/support/sterilizer.svg";
 import expendableNapalmSvg from "../assets/icons/support/expendable_napalm.svg";
 import deEscalatorSvg from "../assets/icons/support/de_escalator.svg";
-import crematorSvg from "../assets/icons/support/cremator.svg";
-import novaSvg from "../assets/icons/support/nova.svg";
-import meltagunSvg from "../assets/icons/support/meltagun.svg";
-import beltFedGrenadeLauncherSvg from "../assets/icons/support/belt_fed_grenade_launcher.svg";
-import soloSiloSvg from "../assets/icons/support/solo_silo.svg";
 import maxigunSvg from "../assets/icons/support/maxigun.svg";
-import c4PackSvg from "../assets/icons/support/c4_pack.svg";
+import meltagunSvg from "../assets/icons/support/meltagun.svg";
+import shieldPiercerSvg from "../assets/icons/support/shield_piercer.svg";
+import crematorSvg from "../assets/icons/support/cremator.svg";
+import beltFedGrenadeLauncherSvg from "../assets/icons/support/belt_fed_grenade_launcher.svg";
 import oneTrueFlagSvg from "../assets/icons/support/one_true_flag.svg";
+import novaSvg from "../assets/icons/support/nova.svg";
 import supplyPackSvg from "../assets/icons/support/supply_pack.svg";
 import jumpPackSvg from "../assets/icons/support/jump_pack.svg";
 import ballisticShieldBackpackSvg from "../assets/icons/support/ballistic_shield_backpack.svg";
@@ -169,8 +168,8 @@ export const STRATAGEMS: Stratagem[] = [
   { name: "M-105 Stalwart", sequence: ["D", "L", "D", "U", "U", "L"], category: "Support", iconUrl: stalwartSvg },
   { name: "LAS-98 Laser Cannon", sequence: ["D", "L", "D", "U", "L"], category: "Support", iconUrl: laserCannonSvg },
   { name: "APW-1 Anti-Materiel Rifle", sequence: ["D", "L", "R", "U", "D"], category: "Support", iconUrl: antiMaterielRifleSvg },
-  { name: "GL-21 Grenade Launcher", sequence: ["D", "L", "U", "L", "D"], category: "Support", iconUrl: grenadeLauncherSvg },
   { name: "GR-8 Recoilless Rifle", sequence: ["D", "L", "R", "R", "L"], category: "Support", iconUrl: recoillessRifleSvg },
+  { name: "GL-21 Grenade Launcher", sequence: ["D", "L", "U", "L", "D"], category: "Support", iconUrl: grenadeLauncherSvg },
   { name: "FLAM-40 Flamethrower", sequence: ["D", "L", "U", "D", "U"], category: "Support", iconUrl: flamethrowerSvg },
   { name: "MG-206 Heavy Machine Gun", sequence: ["D", "L", "U", "D", "D"], category: "Support", iconUrl: heavyMachineGunSvg },
   { name: "AC-8 Autocannon", sequence: ["D", "L", "D", "U", "U", "R"], category: "Support", iconUrl: autocannonSvg },
@@ -182,23 +181,22 @@ export const STRATAGEMS: Stratagem[] = [
   { name: "RS-422 Railgun", sequence: ["D", "R", "D", "U", "L", "R"], category: "Support", iconUrl: railgunSvg },
   { name: "StA-X3 W.A.S.P. Launcher", sequence: ["D", "D", "U", "D", "R"], category: "Support", iconUrl: waspLauncherSvg },
   { name: "AMW-20 Apex", sequence: ["D", "L", "L", "U", "D", "L"], category: "Support", iconUrl: apexSvg },
+  { name: "MGX-42 Bullet Storm", sequence: ["D", "L", "D", "R", "U", "L"], category: "Support", iconUrl: bulletStormSvg },
   { name: "CQC-20 Breaching Hammer", sequence: ["D", "L", "R", "L", "U"], category: "Support", iconUrl: breachingHammerSvg },
   { name: "PLAS-45 Epoch", sequence: ["D", "L", "U", "L", "R"], category: "Support", iconUrl: epochSvg },
-  { name: "MGX-42 Bullet Storm", sequence: ["D", "L", "D", "R", "U", "L"], category: "Support", iconUrl: bulletStormSvg },
-  { name: "TX-41 Sterilizer", sequence: ["D", "L", "U", "D", "L"], category: "Support", iconUrl: sterilizerSvg },
   { name: "S-11 Speargun", sequence: ["D", "R", "D", "L", "U", "R"], category: "Support", iconUrl: speargunSvg },
   { name: "CQC-9 Defoliation Tool", sequence: ["D", "L", "R", "R", "D"], category: "Support", iconUrl: defoliationToolSvg },
   { name: "EAT-411 Leveller", sequence: ["D", "D", "L", "U", "D"], category: "Support", iconUrl: levellerSvg },
+  { name: "TX-41 Sterilizer", sequence: ["D", "L", "U", "D", "L"], category: "Support", iconUrl: sterilizerSvg },
   { name: "EAT-700 Expendable Napalm", sequence: ["D", "D", "L", "U", "L"], category: "Support", iconUrl: expendableNapalmSvg },
   { name: "GL-52 De-Escalator", sequence: ["D", "R", "U", "L", "R"], category: "Support", iconUrl: deEscalatorSvg },
-  { name: "B/FLAM-80 Cremator", sequence: ["D", "D", "R", "D", "U", "U"], category: "Support", iconUrl: crematorSvg },
-  { name: "LAS-44 Nova", sequence: ["D", "L", "R", "D", "D"], category: "Support", iconUrl: novaSvg },
-  { name: "40-K Meltagun", sequence: ["D", "L", "U", "L", "L", "D"], category: "Support", iconUrl: meltagunSvg },
-  { name: "GL-28 Belt-Fed Grenade Launcher", sequence: ["D", "L", "U", "L", "U", "U"], category: "Support", iconUrl: beltFedGrenadeLauncherSvg },
-  { name: "MS-11 Solo Silo", sequence: ["D", "U", "R", "D", "D"], category: "Support", iconUrl: soloSiloSvg },
   { name: "M-1000 Maxigun", sequence: ["D", "L", "R", "D", "U", "U"], category: "Support", iconUrl: maxigunSvg },
-  { name: "B/MD C4 Pack", sequence: ["D", "R", "U", "U", "R", "U"], category: "Support", iconUrl: c4PackSvg },
+  { name: "40-K Meltagun", sequence: ["D", "L", "U", "L", "L", "D"], category: "Support", iconUrl: meltagunSvg },
+  { name: "DI-2 Shield Piercer", sequence: ["D", "U", "L", "R", "D", "U"], category: "Support", iconUrl: shieldPiercerSvg },
+  { name: "B/FLAM-80 Cremator", sequence: ["D", "D", "R", "D", "U", "U"], category: "Support", iconUrl: crematorSvg },
+  { name: "GL-28 Belt-Fed Grenade Launcher", sequence: ["D", "L", "U", "L", "U", "U"], category: "Support", iconUrl: beltFedGrenadeLauncherSvg },
   { name: "CQC-1 One True Flag", sequence: ["D", "L", "R", "R", "U"], category: "Support", iconUrl: oneTrueFlagSvg },
+  { name: "LAS-44 Nova", sequence: ["D", "L", "R", "D", "D"], category: "Support", iconUrl: novaSvg },
 
   // --- BACKPACK ---
   { name: "B-1 Supply Pack", sequence: ["D", "L", "D", "U", "U", "D"], category: "Backpack", iconUrl: supplyPackSvg },
