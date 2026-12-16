@@ -25,6 +25,9 @@ export interface MatchRow {
   opponent_input_index: number;
   host_mistakes: number;
   opponent_mistakes: number;
+  /** Remaining round timer (seconds) last reported by each player. Optional until the SQL patch is applied. */
+  host_time_left?: number | null;
+  opponent_time_left?: number | null;
   host_finished_at: string | null;
   opponent_finished_at: string | null;
   winner_id: string | null;

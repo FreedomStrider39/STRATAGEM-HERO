@@ -58,6 +58,12 @@ create table if not exists public.matches (
 create index if not exists matches_host_id_idx on public.matches (host_id);
 create index if not exists matches_opponent_id_idx on public.matches (opponent_id);
 
+-- Remaining round timer (seconds) last reported by each player, for the
+-- opponent POV timer bar. Safe to re-run on an existing table.
+alter table public.matches
+  add column if not exists host_time_left numeric(6,2) not null default 45,
+  add column if not exists opponent_time_left numeric(6,2) not null default 45;
+
 -- 2. Row-level security: players can only read the match they are in.
 --    All writes happen through the functions below.
 alter table public.matches enable row level security;
@@ -255,6 +261,50 @@ begin
           opponent_queue_index = p_queue_index,
           opponent_input_index = p_input_index,
           opponent_mistakes = p_mistakes,
+          updated_at = clock_timestamp()
+    where id = p_match_id
+    returning * into v_row;
+  end if;
+
+  return v_row;
+end;
+$$;
+
+-- 6b. Timer heartbeat: each player reports their remaining round time so the
+--     opponent's POV box can show it. Only touches the caller's own column.
+create or replace function public.mp_update_time(
+  p_match_id uuid,
+  p_time_left numeric
+) returns public.matches
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row public.matches;
+  v_time numeric;
+begin
+  if v_uid is null then raise exception 'SIGN_IN_REQUIRED'; end if;
+
+  select * into v_row from public.matches where id = p_match_id for update;
+  if not found then raise exception 'MATCH_NOT_FOUND'; end if;
+  if v_uid <> v_row.host_id and v_uid is distinct from v_row.opponent_id then
+    raise exception 'NOT_A_PARTICIPANT';
+  end if;
+  if v_row.status <> 'playing' then return v_row; end if;
+
+  v_time := round(greatest(0, least(45, coalesce(p_time_left, 0))), 2);
+
+  if v_uid = v_row.host_id and v_row.host_finished_at is null then
+    update public.matches
+      set host_time_left = v_time,
+          updated_at = clock_timestamp()
+    where id = p_match_id
+    returning * into v_row;
+  elsif v_uid = v_row.opponent_id and v_row.opponent_finished_at is null then
+    update public.matches
+      set opponent_time_left = v_time,
           updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
@@ -603,6 +653,7 @@ revoke all on function public.mp_create_match(bigint, text) from public, anon;
 revoke all on function public.mp_join_match(text, text) from public, anon;
 revoke all on function public.mp_set_ready(uuid, boolean) from public, anon;
 revoke all on function public.mp_update_progress(uuid, int, int, int, int) from public, anon;
+revoke all on function public.mp_update_time(uuid, numeric) from public, anon;
 revoke all on function public.mp_finish_run(uuid, int, int, int) from public, anon;
 revoke all on function public.mp_lose_duel(uuid, int, int, int) from public, anon;
 revoke all on function public.mp_leave_match(uuid) from public, anon;
@@ -612,6 +663,7 @@ grant execute on function public.mp_create_match(bigint, text) to authenticated;
 grant execute on function public.mp_join_match(text, text) to authenticated;
 grant execute on function public.mp_set_ready(uuid, boolean) to authenticated;
 grant execute on function public.mp_update_progress(uuid, int, int, int, int) to authenticated;
+grant execute on function public.mp_update_time(uuid, numeric) to authenticated;
 grant execute on function public.mp_finish_run(uuid, int, int, int) to authenticated;
 grant execute on function public.mp_lose_duel(uuid, int, int, int) to authenticated;
 grant execute on function public.mp_leave_match(uuid) to authenticated;

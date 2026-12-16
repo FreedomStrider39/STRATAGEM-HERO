@@ -125,6 +125,7 @@ const Multiplayer = () => {
     joinMatch,
     setReady,
     pushProgress,
+    pushTime,
     reportLoss,
     leaveMatch,
     setRematch,
@@ -136,6 +137,9 @@ const Multiplayer = () => {
   });
 
   const game = useMultiplayerGame({ inputMethod });
+  // Latest local round timer, read by the timer heartbeat without re-arming it.
+  const localTimeRef = useRef(0);
+  localTimeRef.current = game.timeLeft;
 
   const matchId = match?.id ?? null;
   const matchStatus: MatchStatus | null = match?.status ?? null;
@@ -323,6 +327,17 @@ const Multiplayer = () => {
     pushProgress,
   ]);
 
+  // Timer heartbeat: tell the server our remaining round time ~2.5×/s so the
+  // opponent's POV box can show our timer. Stops as soon as the round/duel ends.
+  const heartbeatOn =
+    matchStatus === "playing" && (game.phase === "playing" || game.phase === "break");
+  useEffect(() => {
+    if (!matchId || !heartbeatOn) return;
+    pushTime(matchId, localTimeRef.current);
+    const interval = setInterval(() => pushTime(matchId, localTimeRef.current), 400);
+    return () => clearInterval(interval);
+  }, [matchId, heartbeatOn, pushTime]);
+
   useEffect(() => {
     if (matchStatus !== "playing") {
       setConfirmForfeit(false);
@@ -489,6 +504,11 @@ const Multiplayer = () => {
   const oppRankScore = isHost ? playerRanks.opponent : playerRanks.host;
   const myRank = myRankScore !== null ? getRank(myRankScore) : null;
   const oppRank = oppRankScore !== null ? getRank(oppRankScore) : null;
+  const oppTimeRaw = isHost ? match?.opponent_time_left : match?.host_time_left;
+  const oppTimeLeft =
+    oppTimeRaw === null || oppTimeRaw === undefined || !Number.isFinite(Number(oppTimeRaw))
+      ? null
+      : Math.max(0, Math.min(45, Number(oppTimeRaw)));
   const myReady = Boolean(isHost ? match?.host_ready : match?.opponent_ready);
   const oppReady = Boolean(isHost ? match?.opponent_ready : match?.host_ready);
   const myScore = isHost ? match?.host_score ?? 0 : match?.opponent_score ?? 0;
@@ -874,6 +894,8 @@ const Multiplayer = () => {
                     score={oppScore}
                     finished={oppLocked}
                     location={oppLocation}
+                    timeLeft={oppTimeLeft}
+                    maxTime={game.maxTime}
                     className="flex-1 justify-center min-w-0 max-w-[400px] md:max-w-[480px]"
                   />
 
@@ -1057,6 +1079,11 @@ const Multiplayer = () => {
                     {outcome === "win" && !myFinishedAt && (
                       <p className="text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-cyan-300/80">
                         Opponent forfeited
+                      </p>
+                    )}
+                    {outcome === "win" && myFinishedAt && (
+                      <p className="text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-cyan-300/80">
+                        Opponent ran out of time
                       </p>
                     )}
 

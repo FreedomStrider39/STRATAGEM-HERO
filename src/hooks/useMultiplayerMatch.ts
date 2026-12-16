@@ -65,6 +65,10 @@ export const useMultiplayerMatch = (options: {
   // made; overlapping requests could otherwise land out of order and make the
   // opponent's progress bar jump backwards or appear frozen.
   const progressChainRef = useRef<Promise<void>>(Promise.resolve());
+  // Timer heartbeats are chained separately so they never delay progress.
+  const timeChainRef = useRef<Promise<void>>(Promise.resolve());
+  // Set once when mp_update_time is missing (SQL patch not applied yet).
+  const timeUnsupportedRef = useRef(false);
 
   useEffect(() => {
     matchRef.current = match;
@@ -324,6 +328,44 @@ export const useMultiplayerMatch = (options: {
       });
   }, []);
 
+  const pushTime = useCallback((id: string, timeLeft: number) => {
+    if (timeUnsupportedRef.current) return;
+    const startedAt = matchRef.current?.started_at ?? null;
+    timeChainRef.current = timeChainRef.current
+      .catch(() => {})
+      .then(async () => {
+        if (timeUnsupportedRef.current) return;
+        const current = matchRef.current;
+        if (
+          !current ||
+          current.id !== id ||
+          current.status !== "playing" ||
+          current.started_at !== startedAt
+        ) {
+          return;
+        }
+        const seconds = Number.isFinite(timeLeft) ? Math.max(0, Math.min(45, timeLeft)) : 0;
+        const { error } = await supabase.rpc("mp_update_time", {
+          p_match_id: id,
+          p_time_left: Number(seconds.toFixed(2)),
+        });
+        if (error) {
+          const message = (error.message || "").toLowerCase();
+          if (
+            error.code === "PGRST202" ||
+            message.includes("could not find the function") ||
+            message.includes("schema cache")
+          ) {
+            // SQL patch not applied yet: stop trying; the opponent timer bar
+            // simply stays hidden.
+            timeUnsupportedRef.current = true;
+          } else {
+            console.debug("mp time skipped:", error.message);
+          }
+        }
+      });
+  }, []);
+
   const reportLoss = useCallback(
     async (id: string, score: number, mistakes: number, queueIndex: number) => {
       try {
@@ -399,6 +441,7 @@ export const useMultiplayerMatch = (options: {
     joinMatch,
     setReady,
     pushProgress,
+    pushTime,
     reportLoss,
     leaveMatch,
     setRematch,

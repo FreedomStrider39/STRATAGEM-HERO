@@ -39,13 +39,17 @@ interface OpponentPovProps {
   finished: boolean;
   /** Current round and in-round progress, derived from `queueIndex`. */
   location: DuelLocation;
+  /** Opponent's remaining round timer in seconds (null/undefined hides the bar). */
+  timeLeft?: number | null;
+  /** Full round timer length, used to size the bar. */
+  maxTime?: number;
   className?: string;
 }
 
 /**
  * Small live "opponent POV" strip for Multiplayer. Both players share the same
  * endless sequence, so the opponent's current stratagem is `queue[queueIndex]`
- * with their arrow progress overlaid.
+ * with their arrow progress overlaid. Under it sits the opponent's round timer.
  */
 const OpponentPov: React.FC<OpponentPovProps> = ({
   name,
@@ -55,60 +59,105 @@ const OpponentPov: React.FC<OpponentPovProps> = ({
   score,
   finished,
   location,
+  timeLeft,
+  maxTime = 45,
   className,
 }) => {
   const safeIndex = Math.max(0, Math.min(queueIndex, Math.max(0, queue.length - 1)));
   const currentStrat = finished ? null : queue[safeIndex];
   const inRound = Math.min(location.index, location.size);
 
+  const safeTime =
+    timeLeft === null || timeLeft === undefined || !Number.isFinite(Number(timeLeft))
+      ? null
+      : Math.max(0, Math.min(maxTime, Number(timeLeft)));
+  const showTimer = safeTime !== null && !finished;
+  const lowTime = safeTime !== null && safeTime <= 8;
+  const outOfTime = safeTime !== null && safeTime <= 0;
+
   return (
     <div
       className={cn(
-        "flex items-center gap-2 md:gap-3 bg-black/60 border border-cyan-400/30 px-3 py-1.5 md:px-5 md:py-2.5 backdrop-blur-sm min-w-0 overflow-hidden",
+        "flex flex-col gap-1.5 bg-black/60 border border-cyan-400/30 px-3 py-1.5 md:px-5 md:py-2.5 backdrop-blur-sm min-w-0 overflow-hidden",
         className
       )}
     >
-      <div className="flex flex-col items-start leading-none shrink-0 pr-1 md:pr-2">
-        <span className="text-[6px] md:text-[8px] font-black tracking-[0.2em] text-cyan-400/60 uppercase">
-          Opponent POV
-        </span>
-        <span className="hidden sm:block text-[8px] md:text-xs font-black tracking-widest text-cyan-300 uppercase truncate max-w-[96px] md:max-w-[160px]">
-          {name}
-        </span>
-      </div>
-
-      {finished ? (
-        <div className="flex items-center gap-1 text-emerald-400 shrink-0">
-          <CheckCircle2 className="w-3.5 h-3.5 md:w-5 md:h-5" />
-          <span className="text-[7px] md:text-[11px] font-black tracking-widest uppercase">
-            Out
+      <div className="flex items-center gap-2 md:gap-3 min-w-0 w-full">
+        <div className="flex flex-col items-start leading-none shrink-0 pr-1 md:pr-2">
+          <span className="text-[6px] md:text-[8px] font-black tracking-[0.2em] text-cyan-400/60 uppercase">
+            Opponent POV
+          </span>
+          <span className="hidden sm:block text-[8px] md:text-xs font-black tracking-widest text-cyan-300 uppercase truncate max-w-[96px] md:max-w-[160px]">
+            {name}
           </span>
         </div>
-      ) : currentStrat ? (
-        <>
-          <div className="w-6 h-6 md:w-9 md:h-9 border border-cyan-400/40 bg-black/40 p-0.5 shrink-0 overflow-hidden">
-            <StratagemIcon
-              url={currentStrat.iconUrl}
-              category={currentStrat.category}
-              className="w-full h-full"
+
+        {finished ? (
+          <div className="flex items-center gap-1 text-emerald-400 shrink-0">
+            <CheckCircle2 className="w-3.5 h-3.5 md:w-5 md:h-5" />
+            <span className="text-[7px] md:text-[11px] font-black tracking-widest uppercase">
+              Out
+            </span>
+          </div>
+        ) : currentStrat ? (
+          <>
+            <div className="w-6 h-6 md:w-9 md:h-9 border border-cyan-400/40 bg-black/40 p-0.5 shrink-0 overflow-hidden">
+              <StratagemIcon
+                url={currentStrat.iconUrl}
+                category={currentStrat.category}
+                className="w-full h-full"
+              />
+            </div>
+            <div className="flex items-center gap-0.5 md:gap-1 shrink-0">
+              {currentStrat.sequence.map((dir, idx) => (
+                <MiniArrow key={idx} direction={dir} done={idx < inputIndex} />
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        <div className="flex flex-col items-end leading-none shrink-0 ml-auto">
+          <span className="text-[8px] md:text-[11px] font-black text-white italic tracking-wider tabular-nums">
+            R{location.round} {inRound}/{location.size}
+          </span>
+          <span className="text-[8px] md:text-[11px] font-black text-cyan-300 italic tracking-wider tabular-nums">
+            {score.toLocaleString()} PTS
+          </span>
+        </div>
+      </div>
+
+      {showTimer && safeTime !== null && (
+        <div className="flex items-center gap-2 w-full" title="Opponent's remaining round time">
+          <span className="text-[6px] md:text-[8px] font-black tracking-[0.2em] uppercase text-cyan-400/60 shrink-0">
+            Time
+          </span>
+          <div className="flex-1 h-1 md:h-1.5 bg-white/10 overflow-hidden">
+            <div
+              className={`h-full transition-[width] duration-500 ease-linear ${
+                outOfTime
+                  ? "bg-red-500"
+                  : lowTime
+                    ? "bg-red-500 animate-pulse"
+                    : "bg-cyan-400"
+              }`}
+              style={{ width: `${(safeTime / Math.max(1, maxTime)) * 100}%` }}
             />
           </div>
-          <div className="flex items-center gap-0.5 md:gap-1 shrink-0">
-            {currentStrat.sequence.map((dir, idx) => (
-              <MiniArrow key={idx} direction={dir} done={idx < inputIndex} />
-            ))}
-          </div>
-        </>
-      ) : null}
-
-      <div className="flex flex-col items-end leading-none shrink-0 ml-auto">
-        <span className="text-[8px] md:text-[11px] font-black text-white italic tracking-wider tabular-nums">
-          R{location.round} {inRound}/{location.size}
-        </span>
-        <span className="text-[8px] md:text-[11px] font-black text-cyan-300 italic tracking-wider tabular-nums">
-          {score.toLocaleString()} PTS
-        </span>
-      </div>
+          {outOfTime ? (
+            <span className="text-[7px] md:text-[9px] font-black uppercase tracking-[0.2em] text-red-400 whitespace-nowrap animate-pulse">
+              Out of time
+            </span>
+          ) : (
+            <span
+              className={`text-[7px] md:text-[9px] font-black uppercase tracking-[0.15em] tabular-nums whitespace-nowrap ${
+                lowTime ? "text-red-400" : "text-cyan-300/70"
+              }`}
+            >
+              {Math.ceil(safeTime)}s
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };
