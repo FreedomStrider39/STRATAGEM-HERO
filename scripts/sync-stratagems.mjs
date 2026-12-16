@@ -7,9 +7,10 @@
  * arrow file names in the <img alt="..."> text, so the full code list can be
  * parsed without a third party source.
  */
-import { mkdir, writeFile, stat } from "node:fs/promises";
+import { mkdir, writeFile, stat, readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { normalizeSvg } from "./normalize-svg.mjs";
 
 const WIKI = "https://helldivers.wiki.gg";
 const LIST_PAGE = `${WIKI}/wiki/Stratagems`;
@@ -185,6 +186,23 @@ async function main() {
 
     const existing = await stat(dest).catch(() => null);
     if (!FORCE && existing && existing.size > 100) {
+      // Auto-heal legacy raw exports (embedded <style>, CorelDRAW inch sizing):
+      // some renderers ignore CSS classes inside SVG images and draw them as a
+      // solid black square. Normalise in place instead of skipping forever.
+      const current = await readFile(dest, "utf8").catch(() => "");
+      const needsFix =
+        /<style[\s>]/i.test(current) ||
+        /CorelDRAW/i.test(current) ||
+        /\swidth="[^"]*in"/i.test(current);
+      if (needsFix) {
+        const fixed = normalizeSvg(current);
+        if (fixed.trim() !== current.trim()) {
+          await writeFile(dest, fixed, "utf8");
+          downloaded++;
+          console.log(`  ~ normalised ${rec.folder}/${rec.slug}.svg`);
+          continue;
+        }
+      }
       skipped++;
       continue;
     }
@@ -194,7 +212,7 @@ async function main() {
     const r = await get(url, 5);
     if (r && r.ok) {
       const body = await r.text();
-      if (body.includes("<svg")) svg = body;
+      if (body.includes("<svg")) svg = normalizeSvg(body);
       else console.warn(`  ! not an svg: ${rec.iconFile}`);
     } else if (r) {
       console.warn(`  ! icon ${r.status}: ${rec.iconFile}`);

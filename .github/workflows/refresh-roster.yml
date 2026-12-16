@@ -46,7 +46,7 @@ jobs:
         run: node scripts/validate-roster.mjs
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npx tsc -p tsconfig.app.json --noEmit
 
       - name: Build
         run: npm run build

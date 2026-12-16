@@ -1,6 +1,6 @@
-<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2">
+<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2">
   <desc>Traced by Dogo314</desc>
-  <g affinity:id="Shield Piercer Stratagem Icon" transform="translate(-276 -306)">
+  <g transform="translate(-276 -306)">
     <path style="fill:none" d="M276 306h256v256H276z"/>
     <clipPath id="a">
       <path d="M276 306h256v256H276z"/>

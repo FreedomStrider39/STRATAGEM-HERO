@@ -51,11 +51,25 @@ for (const entry of entries) {
   if (!entry.icon) errors.push(`${entry.name}: missing icon reference`);
 }
 
-// Every referenced icon must exist.
+// Every referenced icon must exist and be a normal, self-contained SVG
+// (no embedded <style> classes - some renderers draw those as black squares).
 const iconRefs = [...text.matchAll(/import\s+([A-Za-z0-9_]+)\s+from\s+"\.\.\/assets\/icons\/([^"]+)"/g)];
 for (const [, , file] of iconRefs) {
-  if (!fs.existsSync(`src/assets/icons/${file}`)) {
+  const iconPath = `src/assets/icons/${file}`;
+  if (!fs.existsSync(iconPath)) {
     errors.push(`missing icon file: ${file}`);
+    continue;
+  }
+  if (!file.endsWith(".svg")) continue;
+  const svg = fs.readFileSync(iconPath, "utf8");
+  if (!/<svg[\s>]/i.test(svg)) {
+    errors.push(`invalid icon (not an svg): ${file}`);
+  }
+  if (/<style[\s>]/i.test(svg)) {
+    errors.push(`icon relies on embedded <style> (run node scripts/normalize-icons.mjs): ${file}`);
+  }
+  if (/\swidth="[^"]*in"/i.test(svg)) {
+    errors.push(`icon has inch sizing (run node scripts/normalize-icons.mjs): ${file}`);
   }
 }
 
