@@ -525,12 +525,20 @@ const Multiplayer = () => {
           {/* ============ LOBBY (no active match) ============ */}
           {!match && (
             <div className="w-full h-full page-scroll flex flex-col items-center px-4 py-5 md:py-8">
-              <Link
-                to="/game"
-                className="self-start flex items-center gap-1 text-[10px] md:text-xs font-black tracking-widest uppercase text-white/40 hover:text-yellow-400 transition-colors mb-4"
-              >
-                <ArrowLeft size={14} /> Main Menu
-              </Link>
+              <div className="self-start w-full max-w-3xl flex items-center justify-between gap-3 mb-4">
+                <Link
+                  to="/game"
+                  className="flex items-center gap-1 text-[10px] md:text-xs font-black tracking-widest uppercase text-white/40 hover:text-yellow-400 transition-colors"
+                >
+                  <ArrowLeft size={14} /> Main Menu
+                </Link>
+                <Link
+                  to="/stats?board=mp"
+                  className="flex items-center gap-1 text-[10px] md:text-xs font-black tracking-widest uppercase text-white/40 hover:text-yellow-400 transition-colors"
+                >
+                  Leaderboard <Zap size={13} />
+                </Link>
+              </div>
 
               {lobbyNotice && (
                 <div
