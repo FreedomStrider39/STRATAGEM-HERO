@@ -20,7 +20,6 @@ import Social from "./pages/Social";
 import Profile from "./pages/Profile";
 import InputSetup from "./pages/InputSetup";
 import Multiplayer from "./pages/Multiplayer";
-import MemoryTraining from "./pages/MemoryTraining";
 
 const queryClient = new QueryClient();
 
@@ -113,7 +112,6 @@ const App = () => {
               <Route path="/login" element={<Login />} />
               <Route path="/game" element={<Game />} />
               <Route path="/multiplayer" element={<Multiplayer />} />
-              <Route path="/training" element={<MemoryTraining />} />
               <Route path="/setup" element={<InputSetup />} />
               <Route path="/stats" element={<Stats />} />
               <Route path="/social" element={<Social />} />
