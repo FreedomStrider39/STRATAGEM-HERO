@@ -176,11 +176,15 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   };
 
   const calculateFinalStats = useCallback(() => {
-    const rBonus = level * LEVEL_BONUS;
-    const pBonus = mistakesInGame === 0 ? PERFECT_BONUS : 0;
-    const accuracy = totalInputs > 0 ? Math.round((correctInputs / totalInputs) * 100) : 0;
-
     const times = callTimesRef.current;
+    // Bonuses are only earned by an actual run: doing nothing pays 0, and the
+    // perfect-run bonus needs at least the four codes of round one cleared
+    // without a single mistake.
+    const clearedCodes = times.length;
+    const hasPlayed = score > 0 && clearedCodes > 0;
+    const rBonus = hasPlayed ? level * LEVEL_BONUS : 0;
+    const pBonus = hasPlayed && mistakesInGame === 0 && clearedCodes >= 4 ? PERFECT_BONUS : 0;
+    const accuracy = totalInputs > 0 ? Math.round((correctInputs / totalInputs) * 100) : 0;
     const fastest = times.length > 0 ? Math.min(...times) : 0;
     const avg = times.length > 0 ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
 

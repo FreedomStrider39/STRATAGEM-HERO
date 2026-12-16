@@ -22,6 +22,8 @@ import { supabase } from "@/lib/supabase";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
 import { InputMethod, isInputMethod } from "@/lib/keybinds";
 import { recordDailyStreak } from "@/lib/streak";
+import { getRank } from "@/data/stratagems";
+import { fetchLifetimeScore } from "@/lib/ranks";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import { useMultiplayerGame } from "@/hooks/useMultiplayerGame";
 import { useMultiplayerMatch } from "@/hooks/useMultiplayerMatch";
@@ -138,6 +140,8 @@ const Multiplayer = () => {
   const matchId = match?.id ?? null;
   const matchStatus: MatchStatus | null = match?.status ?? null;
   const matchSeed = match?.seed ?? null;
+  const matchHostId = match?.host_id ?? null;
+  const matchOpponentId = match?.opponent_id ?? null;
 
   // Menu music everywhere except while a duel is actually running.
   useMenuMusic(matchStatus !== "playing");
@@ -172,6 +176,11 @@ const Multiplayer = () => {
   const [rematchPending, setRematchPending] = useState(false);
   // Banner shown on the multiplayer menu (e.g. "Opponent has left the room").
   const [lobbyNotice, setLobbyNotice] = useState<string | null>(null);
+  // Lifetime career totals of both duelists, shown as rank badges.
+  const [playerRanks, setPlayerRanks] = useState<{
+    host: number | null;
+    opponent: number | null;
+  }>({ host: null, opponent: null });
 
   // Each round has its own start time + seed, so a confirmed rematch is just a
   // brand-new round in the same room.
@@ -262,6 +271,25 @@ const Multiplayer = () => {
     streakDayRef.current = day;
     void recordDailyStreak();
   }, [user, matchStatus]);
+
+  // Fetch both duelists' career totals so their rank badges can be shown in
+  // the lobby and on the result card. Missing SQL patch -> null -> hidden.
+  useEffect(() => {
+    if (!matchHostId && !matchOpponentId) {
+      setPlayerRanks({ host: null, opponent: null });
+      return;
+    }
+    let cancelled = false;
+    Promise.all([
+      matchHostId ? fetchLifetimeScore(matchHostId) : Promise.resolve(null),
+      matchOpponentId ? fetchLifetimeScore(matchOpponentId) : Promise.resolve(null),
+    ]).then(([host, opponent]) => {
+      if (!cancelled) setPlayerRanks({ host, opponent });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [matchHostId, matchOpponentId]);
 
   // Report the round loss once. The server ends the duel immediately: the
   // other player wins, so the first player to run out of time is out.
@@ -457,6 +485,10 @@ const Multiplayer = () => {
   const isHost = Boolean(match && match.host_id === user.id);
   const myName = displayName;
   const oppName = (isHost ? match?.opponent_name : match?.host_name) ?? "HELLDIVER";
+  const myRankScore = isHost ? playerRanks.host : playerRanks.opponent;
+  const oppRankScore = isHost ? playerRanks.opponent : playerRanks.host;
+  const myRank = myRankScore !== null ? getRank(myRankScore) : null;
+  const oppRank = oppRankScore !== null ? getRank(oppRankScore) : null;
   const myReady = Boolean(isHost ? match?.host_ready : match?.opponent_ready);
   const oppReady = Boolean(isHost ? match?.opponent_ready : match?.host_ready);
   const myScore = isHost ? match?.host_score ?? 0 : match?.opponent_score ?? 0;
@@ -646,6 +678,11 @@ const Multiplayer = () => {
                   <span className="text-[8px] md:text-[10px] font-black tracking-widest uppercase text-white/30">
                     Playing as {myName}
                   </span>
+                  {myRank && (
+                    <span className="text-[8px] md:text-[10px] font-black tracking-[0.2em] uppercase text-yellow-400/80">
+                      {myRank}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => void leaveMatch()}
@@ -700,6 +737,11 @@ const Multiplayer = () => {
                     <span className="text-xs md:text-lg font-black tracking-widest text-white uppercase break-all">
                       {myName}
                     </span>
+                    {myRank && (
+                      <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-yellow-400/80">
+                        {myRank}
+                      </span>
+                    )}
                     <span
                       className={`text-[8px] md:text-[10px] font-black tracking-widest uppercase flex items-center gap-1 ${
                         myReady ? "text-emerald-400" : "text-white/35"
@@ -732,6 +774,11 @@ const Multiplayer = () => {
                     <span className="text-xs md:text-lg font-black tracking-widest text-cyan-300 uppercase break-all">
                       {oppName}
                     </span>
+                    {oppRank && (
+                      <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-cyan-300/80">
+                        {oppRank}
+                      </span>
+                    )}
                     <span
                       className={`text-[8px] md:text-[10px] font-black tracking-widest uppercase flex items-center gap-1 ${
                         oppReady ? "text-emerald-400" : "text-white/35"
@@ -1019,6 +1066,11 @@ const Multiplayer = () => {
                         <span className="text-[10px] md:text-sm font-black tracking-widest uppercase text-white truncate max-w-full">
                           {myName}
                         </span>
+                        {myRank && (
+                          <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-yellow-400/80">
+                            {myRank}
+                          </span>
+                        )}
                         <span className="text-2xl md:text-4xl font-black text-yellow-400 italic">
                           {myScore.toLocaleString()}
                         </span>
@@ -1037,6 +1089,11 @@ const Multiplayer = () => {
                         <span className="text-[10px] md:text-sm font-black tracking-widest uppercase text-cyan-300 truncate max-w-full">
                           {oppName}
                         </span>
+                        {oppRank && (
+                          <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-cyan-300/80">
+                            {oppRank}
+                          </span>
+                        )}
                         <span className="text-2xl md:text-4xl font-black text-cyan-300 italic">
                           {oppScore.toLocaleString()}
                         </span>

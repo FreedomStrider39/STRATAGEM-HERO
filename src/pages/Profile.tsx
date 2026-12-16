@@ -29,7 +29,7 @@ import { useAuth } from "@/components/AuthProvider";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import RankProgress from "@/components/RankProgress";
 import LoadingScreen from "@/components/LoadingScreen";
-import { getRank } from "@/data/stratagems";
+import { getRank, RANKS } from "@/data/stratagems";
 import {
   FriendEntry,
   PlayerStats,
@@ -43,7 +43,7 @@ import {
 } from "@/lib/social";
 import { toast } from "sonner";
 import { StreakInfo, fetchStreak } from "@/lib/streak";
-import { fetchLifetimeScore } from "@/lib/ranks";
+import { fetchLifetimeScore, getRankProgress } from "@/lib/ranks";
 
 const formatDuration = (seconds: number) => {
   if (!seconds) return "N/A";
@@ -225,6 +225,7 @@ const Profile = () => {
   // Rank comes from career points; fall back to best-run score only if the
   // lifetime-rank SQL patch has not been applied yet.
   const rankScore = lifetimeScore ?? best?.score ?? 0;
+  const rankInfo = getRankProgress(rankScore);
 
   return (
     <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
@@ -458,6 +459,61 @@ const Profile = () => {
             icon={<Activity size={11} />}
             accent="text-white"
           />
+        </div>
+
+        {/* Rank ladder — every tier with the career points needed */}
+        <div className="mt-6">
+          <div className="flex items-center gap-2 mb-2.5">
+            <Trophy size={12} className="text-yellow-400/60" />
+            <span className="text-[8px] md:text-[10px] font-black tracking-[0.25em] uppercase text-white/35">
+              Rank ladder
+            </span>
+            <div className="flex-1 h-px bg-white/10" />
+            <span className="text-[8px] md:text-[10px] font-black tracking-[0.2em] uppercase text-white/35 tabular-nums">
+              {lifetimeScore !== null
+                ? `${rankScore.toLocaleString()} career pts`
+                : "Career score unavailable"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {[...RANKS]
+              .sort((a, b) => a.minScore - b.minScore)
+              .map((rank) => {
+                const isCurrent = rank.name === rankInfo.current.name;
+                const reached = rankScore >= rank.minScore;
+                return (
+                  <div
+                    key={rank.name}
+                    className={`flex flex-col px-2.5 py-2 border min-w-0 ${
+                      isCurrent
+                        ? "border-yellow-400/70 bg-yellow-400/10 shadow-[0_0_14px_rgba(250,204,21,0.2)]"
+                        : reached
+                        ? "border-yellow-400/20 bg-white/[0.03]"
+                        : "border-white/5 bg-black/20"
+                    }`}
+                  >
+                    <span
+                      className={`text-[9px] md:text-[11px] font-black uppercase tracking-wider truncate ${
+                        isCurrent
+                          ? "text-yellow-400"
+                          : reached
+                          ? "text-white/70"
+                          : "text-white/25"
+                      }`}
+                    >
+                      {rank.name}
+                    </span>
+                    <span
+                      className={`text-[8px] md:text-[10px] font-bold tabular-nums ${
+                        reached ? "text-white/45" : "text-white/20"
+                      }`}
+                    >
+                      {rank.minScore.toLocaleString()} pts{isCurrent ? " · YOU" : ""}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
         </div>
 
         {/* Deployments by category */}

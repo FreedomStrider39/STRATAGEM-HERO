@@ -22,6 +22,7 @@ import {
   fetchLifetimeScore,
   recordRunScore,
 } from "@/lib/ranks";
+import { audioManager } from "@/utils/audio";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -71,6 +72,8 @@ const Game = () => {
   const [streak, setStreak] = useState<StreakInfo | null>(null);
   // Lifetime score across every finished Normal run; drives the player's rank.
   const [lifetimeScore, setLifetimeScore] = useState(0);
+  // New rank name when the finished run earned a promotion (banner on game over).
+  const [promotedTo, setPromotedTo] = useState<string | null>(null);
   // Start-screen anthem; only the menu (idle) plays it.
   const { enabled: musicOn, blocked: musicBlocked, toggle: toggleMenuMusic } =
     useMenuMusic(gameState === "idle");
@@ -275,20 +278,36 @@ const Game = () => {
   useEffect(() => {
     if (gameState === "playing") {
       lifetimeRecordedRef.current = false;
+      setPromotedTo(null);
+      return;
+    }
+    if (gameState === "idle") {
+      setPromotedTo(null);
       return;
     }
     if (gameState !== "gameover" || stats.totalScore <= 0) return;
     if (lifetimeRecordedRef.current) return;
     lifetimeRecordedRef.current = true;
 
+    const applyTotal = (total: number) => {
+      const before = getRank(lifetimeBeforeRunRef.current);
+      const after = getRank(total);
+      setLifetimeScore(total);
+      if (after !== before) {
+        setPromotedTo(after);
+        // Let the failure sting play first, then the promotion fanfare.
+        window.setTimeout(() => audioManager.playSuccess(), 450);
+      }
+    };
+
     const runScore = stats.totalScore;
     if (!user) {
-      setLifetimeScore(addLocalLifetimeScore(runScore));
+      applyTotal(addLocalLifetimeScore(runScore));
       return;
     }
 
     void recordRunScore(runScore).then((total) => {
-      setLifetimeScore(total ?? addLocalLifetimeScore(runScore));
+      applyTotal(total ?? addLocalLifetimeScore(runScore));
     });
   }, [gameState, user, stats.totalScore]);
 
@@ -651,6 +670,19 @@ const Game = () => {
               >
                 <div className="w-full max-w-4xl flex-1 flex flex-col items-center justify-between gap-5 md:gap-6">
                   <div className="flex flex-col items-center gap-3 md:gap-4">
+                    {promotedTo && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -14, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                        className="flex items-center gap-2 bg-yellow-400 text-black px-4 py-1.5 md:px-8 md:py-3 shadow-[0_0_35px_rgba(250,204,21,0.75)]"
+                      >
+                        <Trophy className="w-4 h-4 md:w-6 md:h-6" />
+                        <span className="text-sm md:text-2xl font-black italic uppercase tracking-tight leading-none">
+                          Promoted — {promotedTo}
+                        </span>
+                      </motion.div>
+                    )}
                     <h2 className="text-5xl md:text-8xl font-black text-yellow-400 italic tracking-tighter drop-shadow-[0_0_25px_rgba(250,204,21,0.5)] leading-none uppercase text-center">
                       GAME OVER
                     </h2>
