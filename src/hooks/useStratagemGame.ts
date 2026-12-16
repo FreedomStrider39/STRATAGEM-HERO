@@ -19,6 +19,27 @@ const MAX_COMBO_MULTIPLIER = 2.5;
 const LEVEL_BONUS = 120;
 const PERFECT_BONUS = 800;
 const DISRUPTOR_REFRESH_MS = 2500;
+// Jammer destruction reward: +2.0s at round 6, growing gently with the round
+// to +3.0s, plus a small score bonus (50 → up to 300 pts).
+const DISRUPTOR_BASE_LEVEL = 6;
+const DISRUPTOR_TIME_BASE = 2.0;
+const DISRUPTOR_TIME_PER_LEVEL = 0.1;
+const DISRUPTOR_TIME_MAX = 3.0;
+const DISRUPTOR_POINTS_BASE = 50;
+const DISRUPTOR_POINTS_PER_LEVEL = 10;
+const DISRUPTOR_POINTS_MAX = 300;
+
+const disruptorTimeReward = (lvl: number) =>
+  Math.min(
+    DISRUPTOR_TIME_MAX,
+    DISRUPTOR_TIME_BASE + Math.max(0, lvl - DISRUPTOR_BASE_LEVEL) * DISRUPTOR_TIME_PER_LEVEL
+  );
+
+const disruptorPointReward = (lvl: number) =>
+  Math.min(
+    DISRUPTOR_POINTS_MAX,
+    DISRUPTOR_POINTS_BASE + Math.max(0, lvl - DISRUPTOR_BASE_LEVEL) * DISRUPTOR_POINTS_PER_LEVEL
+  );
 
 export interface GameStats {
   roundBonus: number;
@@ -70,6 +91,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
   const [disruptedCount, setDisruptedCount] = useState(0);
   const [disruptedLimit, setDisruptedLimit] = useState(0);
   const [showDisruptorDestroyed, setShowDisruptorDestroyed] = useState(false);
+  const [disruptorBonus, setDisruptorBonus] = useState<{ time: number; points: number } | null>(null);
   const [activeSequence, setActiveSequence] = useState<Direction[]>([]);
   
   const [missionQueue, setMissionQueue] = useState<Stratagem[]>([]);
@@ -155,6 +177,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     setCorrectInputs(0);
     setIsDisrupted(false);
     setShowDisruptorDestroyed(false);
+    setDisruptorBonus(null);
     lastDisruptedRoundRef.current = 1;
     callTimesRef.current = [];
     perfectCodesRef.current = 0;
@@ -172,6 +195,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     if (breakTimerRef.current) clearInterval(breakTimerRef.current);
     if (disruptorIntervalRef.current) clearInterval(disruptorIntervalRef.current);
     audioManager.stopBgm();
+    setDisruptorBonus(null);
     setGameState("idle");
   };
 
@@ -238,6 +262,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     }
 
     setShowDisruptorDestroyed(false);
+    setDisruptorBonus(null);
     setLevel(nextLvl);
     setMissionQueue(nextRound);
     setCurrentQueueIndex(0);
@@ -330,9 +355,18 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
             setIsDisrupted(false);
             setShowDisruptorDestroyed(true);
             disruptorsRef.current += 1;
-            setTimeLeft(prev => Math.min(prev + 2.0, MAX_TIME)); 
+            // Higher-round jammers are a little more rewarding: +2.0s → +3.0s
+            // and +50 → up to +300 points.
+            const timeBonus = disruptorTimeReward(level);
+            const pointBonus = disruptorPointReward(level);
+            setDisruptorBonus({ time: timeBonus, points: pointBonus });
+            setTimeLeft(prev => Math.min(prev + timeBonus, MAX_TIME));
+            setScore(prev => prev + pointBonus);
             audioManager.playSuccess();
-            setTimeout(() => setShowDisruptorDestroyed(false), 3000);
+            setTimeout(() => {
+              setShowDisruptorDestroyed(false);
+              setDisruptorBonus(null);
+            }, 3000);
           }
         }
 
@@ -443,6 +477,7 @@ export const useStratagemGame = (options: { inputMethod?: InputMethod } = {}) =>
     lastInputCorrect,
     isDisrupted,
     showDisruptorDestroyed,
+    disruptorBonus,
     activeSequence,
     stats,
     combo,

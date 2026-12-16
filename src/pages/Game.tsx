@@ -52,6 +52,7 @@ const Game = () => {
     lastInputCorrect,
     isDisrupted,
     showDisruptorDestroyed,
+    disruptorBonus,
     activeSequence,
     stats,
     combo,
@@ -601,9 +602,14 @@ const Game = () => {
                           exit={{ opacity: 0 }}
                           className="flex items-center justify-center gap-2 bg-orange-600/30 border border-orange-500/50 py-1 px-4 backdrop-blur-md"
                         >
-                          <CheckCircle2 className="w-3 h-3 md:w-5 md:h-5 text-orange-400" />
+                          <CheckCircle2 className="w-3 h-3 md:w-5 md:h-5 text-orange-400 shrink-0" />
                           <span className="text-white text-[8px] md:text-sm font-bold tracking-[0.1em] text-center uppercase">
                             Disruptor Destroyed
+                            {disruptorBonus && (
+                              <span className="text-orange-300">
+                                {" "}· +{disruptorBonus.time.toFixed(1)}s · +{disruptorBonus.points} pts
+                              </span>
+                            )}
                           </span>
                         </motion.div>
                       )}
