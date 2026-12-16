@@ -87,10 +87,23 @@ export const useMultiplayerMatch = (options: {
         const prevTime = new Date(prev.updated_at).getTime();
         const nextTime = new Date(next.updated_at).getTime();
         const timesFinite = Number.isFinite(prevTime) && Number.isFinite(nextTime);
-        if (timesFinite && nextTime < prevTime) return prev;
         const prevRank = STATUS_RANK[prev.status] ?? 0;
         const nextRank = STATUS_RANK[next.status] ?? 0;
-        if (nextRank < prevRank && !(timesFinite && nextTime > prevTime)) return prev;
+
+        // Forward status transitions always win, even if the row's timestamp
+        // went backwards. Postgres now() is the transaction start time, so two
+        // concurrent RPCs (e.g. both players clicking Ready Up) can commit in
+        // the opposite order of their timestamps; rejecting that row would
+        // leave the lobby stuck on "Not Ready" even though the server is ready.
+        if (nextRank <= prevRank) {
+          if (timesFinite && nextTime < prevTime) return prev;
+          // Status only moves forwards (waiting -> lobby -> playing -> completed),
+          // with one exception: a confirmed rematch resets a completed match back
+          // to playing in a NEWER transaction. Intermediate rows from one
+          // multi-update transaction share the same updated_at, so a downgrade
+          // with equal or older time is always a stale delivery.
+          if (nextRank < prevRank && !(timesFinite && nextTime > prevTime)) return prev;
+        }
       }
       matchRef.current = next;
       return next;

@@ -150,7 +150,7 @@ begin
     set opponent_id = v_uid,
         opponent_name = v_name,
         status = 'lobby',
-        updated_at = now()
+        updated_at = clock_timestamp()
   where id = v_row.id
   returning * into v_row;
 
@@ -186,19 +186,19 @@ begin
 
   if v_uid = v_row.host_id then
     update public.matches
-      set host_ready = coalesce(p_ready, false), updated_at = now()
+      set host_ready = coalesce(p_ready, false), updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   else
     update public.matches
-      set opponent_ready = coalesce(p_ready, false), updated_at = now()
+      set opponent_ready = coalesce(p_ready, false), updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   end if;
 
   if v_row.host_ready and v_row.opponent_ready then
     update public.matches
-      set status = 'playing', started_at = now(), updated_at = now()
+      set status = 'playing', started_at = now(), updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   end if;
@@ -298,7 +298,7 @@ begin
           host_queue_index = greatest(0, coalesce(p_total, 0)),
           host_input_index = 0,
           host_finished_at = now(),
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   elsif v_uid = v_row.opponent_id and v_row.opponent_finished_at is null then
@@ -308,7 +308,7 @@ begin
           opponent_queue_index = greatest(0, coalesce(p_total, 0)),
           opponent_input_index = 0,
           opponent_finished_at = now(),
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   end if;
@@ -317,7 +317,7 @@ begin
     update public.matches
       set status = 'completed',
           completed_at = now(),
-          updated_at = now(),
+          updated_at = clock_timestamp(),
           winner_id = case
             when v_row.host_score > v_row.opponent_score then v_row.host_id
             when v_row.opponent_score > v_row.host_score then v_row.opponent_id
@@ -381,7 +381,7 @@ begin
           status = 'completed',
           completed_at = now(),
           winner_id = v_winner,
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   else
@@ -395,7 +395,7 @@ begin
           status = 'completed',
           completed_at = now(),
           winner_id = v_winner,
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   end if;
@@ -441,7 +441,7 @@ begin
             closed_at = now(),
             host_rematch = false,
             opponent_rematch = false,
-            updated_at = now()
+            updated_at = clock_timestamp()
       where id = p_match_id
       returning * into v_row;
     end if;
@@ -461,7 +461,7 @@ begin
       update public.matches
         set closed_by = coalesce(closed_by, v_uid),
             closed_at = coalesce(closed_at, now()),
-            updated_at = now()
+            updated_at = clock_timestamp()
       where id = p_match_id
       returning * into v_row;
       return v_row;
@@ -473,7 +473,7 @@ begin
           opponent_finished_at = now(),
           closed_by = v_uid,
           closed_at = now(),
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
     return v_row;
@@ -485,7 +485,7 @@ begin
       update public.matches
         set closed_by = coalesce(closed_by, v_uid),
             closed_at = coalesce(closed_at, now()),
-            updated_at = now()
+            updated_at = clock_timestamp()
       where id = p_match_id
       returning * into v_row;
       return v_row;
@@ -497,7 +497,7 @@ begin
           host_finished_at = now(),
           closed_by = v_uid,
           closed_at = now(),
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
     return v_row;
@@ -509,7 +509,7 @@ begin
   update public.matches
     set status = 'completed',
         completed_at = now(),
-        updated_at = now(),
+        updated_at = clock_timestamp(),
         winner_id = v_other,
         closed_by = v_uid,
         closed_at = now(),
@@ -582,14 +582,14 @@ begin
           opponent_mistakes = 0,
           host_finished_at = null,
           opponent_finished_at = null,
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   else
     update public.matches
       set host_rematch = v_host,
           opponent_rematch = v_opp,
-          updated_at = now()
+          updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   end if;
