@@ -11,6 +11,7 @@ import {
   Loader2,
   LogIn,
   RotateCcw,
+  Share2,
   Skull,
   Users,
   X,
@@ -38,41 +39,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import OpponentPov, { DuelProgress } from "@/components/OpponentPov";
 import LoadingScreen from "@/components/LoadingScreen";
-
-/**
- * Copy text to the clipboard. The async Clipboard API can reject inside
- * previews / iframes (no clipboard-write permission or no focus), so fall
- * back to the legacy hidden-textarea + execCommand path.
- */
-const copyTextToClipboard = async (text: string): Promise<boolean> => {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* fall through to the legacy path */
-  }
-
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.top = "0";
-    textarea.style.left = "-9999px";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
-};
+import { appUrl, copyTextToClipboard, shareOrCopy } from "@/lib/share";
 
 const Multiplayer = () => {
   const navigate = useNavigate();
@@ -146,6 +113,10 @@ const Multiplayer = () => {
   const matchSeed = match?.seed ?? null;
   const matchHostId = match?.host_id ?? null;
   const matchOpponentId = match?.opponent_id ?? null;
+  const inviteCode = (searchParams.get("join") ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 6);
 
   // Menu music everywhere except while a duel is actually running.
   useMenuMusic(matchStatus !== "playing");
@@ -175,6 +146,8 @@ const Multiplayer = () => {
 
   const [codeInput, setCodeInput] = useState("");
   const [copied, setCopied] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const autoJoinRef = useRef<string | null>(null);
   const [confirmForfeit, setConfirmForfeit] = useState(false);
   // True after I hit "Play Again" and the server accepted my rematch request.
   const [rematchPending, setRematchPending] = useState(false);
@@ -189,6 +162,53 @@ const Multiplayer = () => {
   // Each round has its own start time + seed, so a confirmed rematch is just a
   // brand-new round in the same room.
   const roundKey = matchId && match?.started_at ? `${matchId}:${match.started_at}:${match.seed}` : null;
+
+  // Invite links: /multiplayer?join=CODE prefills the room code and joins as
+  // soon as the player is signed in with no active room. Guests are sent to
+  // sign in and come straight back here (Login.tsx + pendingDuelInvite).
+  useEffect(() => {
+    if (!inviteCode) return;
+    setCodeInput(inviteCode);
+    if (inviteCode.length !== 6) return;
+    if (!user) {
+      if (!authLoading) {
+        try {
+          sessionStorage.setItem("pendingDuelInvite", inviteCode);
+        } catch {
+          /* storage unavailable */
+        }
+      }
+      return;
+    }
+    if (authLoading || profileLoading || restoring || match) return;
+    if (autoJoinRef.current === inviteCode) return;
+    autoJoinRef.current = inviteCode;
+    try {
+      sessionStorage.removeItem("pendingDuelInvite");
+    } catch {
+      /* ignore */
+    }
+    const removeJoinParam = () => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("join");
+          return next;
+        },
+        { replace: true }
+      );
+    };
+    void joinMatch(inviteCode).finally(removeJoinParam);
+  }, [
+    inviteCode,
+    user,
+    authLoading,
+    profileLoading,
+    restoring,
+    match,
+    joinMatch,
+    setSearchParams,
+  ]);
 
   // Start (or restart, after a confirmed rematch) the local duel once the
   // server flips the match to "playing"; stop it when the match is completed
@@ -377,6 +397,23 @@ const Multiplayer = () => {
     toast.error("COPY BLOCKED — PRESS CTRL+C TO COPY THE SELECTED CODE");
   };
 
+  const handleInvite = async () => {
+    if (!match?.code) return;
+    const link = `${appUrl()}#/multiplayer?join=${match.code}`;
+    const res = await shareOrCopy({
+      title: "Stratagem Hero 2 — 1v1 Duel",
+      text: `Duel me in Stratagem Hero 2! Join room ${match.code}:`,
+      url: link,
+    });
+    if (res === "copied") {
+      setInviteCopied(true);
+      toast.success("INVITE LINK COPIED");
+      setTimeout(() => setInviteCopied(false), 2000);
+    } else if (res === "failed") {
+      toast.error(`COULD NOT SHARE — SEND ROOM CODE ${match.code}`);
+    }
+  };
+
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLobbyNotice(null);
@@ -459,6 +496,24 @@ const Multiplayer = () => {
     await setRematch(false);
   };
 
+  const handleShareDuel = async () => {
+    if (!match) return;
+    const resultLine =
+      outcome === "win"
+        ? `I beat ${oppName} ${myScore.toLocaleString()}–${oppScore.toLocaleString()}`
+        : outcome === "lose"
+          ? `I lost to ${oppName} ${myScore.toLocaleString()}–${oppScore.toLocaleString()}`
+          : `I drew ${oppName} ${myScore.toLocaleString()}–${oppScore.toLocaleString()}`;
+    const text = `${resultLine} in a Stratagem Hero 2 duel — beat me:`;
+    const res = await shareOrCopy({
+      title: "Stratagem Hero 2 — 1v1 Duel",
+      text,
+      url: `${appUrl()}#/multiplayer`,
+    });
+    if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
+    else if (res === "failed") toast.error("COULD NOT SHARE");
+  };
+
   if (authLoading || (user && profileLoading) || restoring) {
     return <LoadingScreen variant="fixed" label="Please Wait Democratically" />;
   }
@@ -479,6 +534,11 @@ const Multiplayer = () => {
               Live 1v1 duel. Sign in to create or join a room — both players get the exact same
               endless stratagem sequence.
             </p>
+            {inviteCode.length === 6 && (
+              <p className="text-[10px] md:text-xs font-black tracking-[0.2em] uppercase text-cyan-300">
+                You're invited to duel in room {inviteCode} — sign in to join.
+              </p>
+            )}
             <Link
               to="/login"
               className="flex items-center justify-center gap-2 bg-yellow-400 text-black px-8 py-4 font-black text-sm md:text-base tracking-widest uppercase hover:bg-yellow-500 transition-all shadow-[0_0_20px_rgba(250,204,21,0.4)]"
@@ -693,8 +753,15 @@ const Multiplayer = () => {
                     <Copy className="w-5 h-5 md:w-6 md:h-6 text-yellow-400/60 group-hover:text-yellow-400 shrink-0" />
                   )}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void handleInvite()}
+                  className="flex items-center justify-center gap-2 border border-cyan-400/40 text-cyan-300 px-5 py-2.5 text-[10px] md:text-xs font-black tracking-[0.2em] uppercase hover:bg-cyan-400/10 transition-colors"
+                >
+                  <Share2 size={14} /> {inviteCopied ? "Invite Link Copied" : "Share Invite Link"}
+                </button>
                 <p className="text-[9px] md:text-[11px] font-bold tracking-widest uppercase text-white/40 leading-relaxed">
-                  Your opponent joins from Multiplayer → Join Duel with this code.
+                  Your opponent joins from Multiplayer → Join Duel with this code, or opens your invite link.
                 </p>
                 <div className="flex items-center gap-2 text-cyan-300 animate-pulse">
                   <Loader2 size={14} className="animate-spin" />
@@ -748,6 +815,14 @@ const Multiplayer = () => {
                     ) : (
                       <Copy size={12} className="text-white/40" />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleInvite()}
+                    title="Share invite link"
+                    className="flex items-center gap-1.5 bg-black/50 border border-cyan-400/30 px-2 py-1 text-[9px] md:text-xs font-black tracking-[0.2em] text-cyan-300 hover:border-cyan-300/60 transition-colors"
+                  >
+                    <Share2 size={12} /> {inviteCopied ? "Copied" : "Invite"}
                   </button>
                 </div>
 
@@ -1194,6 +1269,15 @@ const Multiplayer = () => {
                       <RotateCcw size={16} />{" "}
                       {match.started_at ? (roomClosed ? "Back To Lobby" : "Play Again") : "Back To Lobby"}
                     </button>
+                    {match.started_at && (
+                      <button
+                        type="button"
+                        onClick={() => void handleShareDuel()}
+                        className="flex-1 border border-cyan-400/30 text-cyan-300 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-cyan-400/10 transition-all flex items-center justify-center gap-2"
+                      >
+                        <Share2 size={16} /> Share
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handleLeaveRoom("menu")}

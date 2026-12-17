@@ -16,7 +16,21 @@ const Login = () => {
   useMenuMusic(!loading && !session);
 
   if (loading) return null;
-  if (session) return <Navigate to="/game" replace />;
+  if (session) {
+    // If the player arrived from a duel invite link, send them back to it.
+    let pendingInvite: string | null = null;
+    try {
+      pendingInvite = sessionStorage.getItem("pendingDuelInvite");
+    } catch {
+      pendingInvite = null;
+    }
+    return (
+      <Navigate
+        to={pendingInvite ? `/multiplayer?join=${pendingInvite}` : "/game"}
+        replace
+      />
+    );
+  }
 
   // Include the sub-path (GitHub Pages serves from /STRATAGEM-HERO/): using
   // origin alone sends reset links to a 404.

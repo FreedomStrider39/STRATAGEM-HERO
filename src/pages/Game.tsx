@@ -6,7 +6,7 @@ import { useStratagemGame } from "@/hooks/useStratagemGame";
 import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee, Flame } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Trophy, Zap, BarChart3, LogOut, LogIn, Loader2, X, Globe, Book, Target, ShieldAlert, User as UserIcon, Volume2, VolumeX, Activity, Users, Coffee, Flame, Share2, Clock } from "lucide-react";
 import { getRank } from "@/data/stratagems";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
@@ -23,6 +23,7 @@ import {
   recordRunScore,
 } from "@/lib/ranks";
 import { audioManager } from "@/utils/audio";
+import { appUrl, shareOrCopy } from "@/lib/share";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -343,6 +344,14 @@ const Game = () => {
       window.removeEventListener("keyup", handleKeyUp);
     };
   }, [gameState, startGame, modePickerOpen]);
+  const handleShareResult = async () => {
+    const rankName = getRank(lifetimeScore);
+    const text = `I scored ${stats.totalScore.toLocaleString()} pts (${rankName}, round ${level}) in Stratagem Hero 2 — beat me:`;
+    const res = await shareOrCopy({ title: "Stratagem Hero 2", text, url: appUrl() });
+    if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
+    else if (res === "failed") toast.error("COULD NOT SHARE — COPY THE LINK MANUALLY");
+  };
+
   if (authLoading || isProfileLoading) {
     return <LoadingScreen variant="fixed" label="Please Wait Democratically" />;
   }
@@ -477,14 +486,14 @@ const Game = () => {
                   <h2 className="text-4xl md:text-6xl font-black text-yellow-400 mb-8 md:mb-12 italic tracking-tighter text-glow-yellow leading-none uppercase">
                     Select Mode
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 w-full max-w-2xl">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-4xl">
                     {/* NORMAL */}
                     <button
                       onClick={() => {
                         setModePickerOpen(false);
                         startGame();
                       }}
-                      className="flex flex-col items-center justify-center p-8 md:p-12 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-yellow-40/50 transition-all flex-col gap-4 text-center group"
+                      className="flex flex-col items-center justify-center p-7 md:p-10 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-yellow-40/50 transition-all flex-col gap-4 text-center group"
                     >
                       <div className="w-16 h-16 md:w-20 md:h-20 bg-yellow-400/20 border border-yellow-400/50 rounded-lg flex items-center justify-center gap-[3px] md:gap-1 group-hover:scale-110 transition-transform">
                         {(["U", "R", "D", "L"] as const).map((dir) => (
@@ -520,7 +529,7 @@ const Game = () => {
                         setModePickerOpen(false);
                         navigate("/multiplayer");
                       }}
-                      className="flex flex-col items-center justify-center p-8 md:p-12 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-50/50 transition-all flex-col gap-4 text-center group"
+                      className="flex flex-col items-center justify-center p-7 md:p-10 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-50/50 transition-all flex-col gap-4 text-center group"
                     >
                       <div className="w-16 h-16 md:w-20 md:h-20 bg-cyan-500/20 border border-cyan-500/50 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                         <span className="text-cyan-400 text-2xl md:text-4xl font-black">👥</span>
@@ -530,6 +539,25 @@ const Game = () => {
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
                         Head-to-head duel
+                      </p>
+                    </button>
+
+                    {/* DAILY EXTRACTION */}
+                    <button
+                      onClick={() => {
+                        setModePickerOpen(false);
+                        navigate("/daily");
+                      }}
+                      className="flex flex-col items-center justify-center p-7 md:p-10 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-orange-400/50 transition-all flex-col gap-4 text-center group"
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 bg-orange-500/20 border border-orange-500/50 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Clock className="w-8 h-8 md:w-10 md:h-10 text-orange-300" />
+                      </div>
+                      <span className="text-2xl md:text-3xl font-black text-orange-300 italic uppercase tracking-tighter">
+                        Daily Extraction
+                      </span>
+                      <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
+                        5-code daily challenge
                       </p>
                     </button>
                   </div>
@@ -827,12 +855,20 @@ const Game = () => {
                       {username}
                     </span>
 
-                    <button
-                      onClick={abortGame}
-                      className="w-full max-w-[300px] bg-white/5 border border-white/20 px-5 py-3 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[10px] md:text-sm font-black tracking-[0.2em] uppercase"
-                    >
-                      Main Menu
-                    </button>
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2 md:gap-3 w-full max-w-[560px]">
+                      <button
+                        onClick={() => void handleShareResult()}
+                        className="w-full sm:flex-1 bg-yellow-400 text-black px-5 py-3 hover:bg-yellow-500 transition-all text-[10px] md:text-sm font-black tracking-[0.2em] uppercase flex items-center justify-center gap-2"
+                      >
+                        <Share2 size={14} /> Share Result
+                      </button>
+                      <button
+                        onClick={abortGame}
+                        className="w-full sm:flex-1 bg-white/5 border border-white/20 px-5 py-3 hover:bg-white/10 hover:border-yellow-400/50 transition-all text-[10px] md:text-sm font-black tracking-[0.2em] uppercase"
+                      >
+                        Main Menu
+                      </button>
+                    </div>
                   </div>
                 </div>
               </motion.div>
