@@ -576,7 +576,7 @@ const Game = () => {
                         Terminal Arcade
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
-                        Fuel Routing · Block Maze
+                        Fuel Routing · hidden path
                       </p>
                     </button>
                   </div>

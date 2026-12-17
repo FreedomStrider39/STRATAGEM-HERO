@@ -40,7 +40,7 @@ export const ArcadeIdle: React.FC<{
 }> = ({ title, icon, rules, best, onStart, onExit }) => (
   <div className="w-full h-full page-scroll flex flex-col items-center px-4 py-5 md:py-8 overflow-y-auto">
     <div className="self-start w-full max-w-2xl mb-4">
-      <ArcadeBackLink label="Terminal Arcade" onClick={onExit} />
+      <ArcadeBackLink label="Main Menu" onClick={onExit} />
     </div>
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -162,7 +162,7 @@ export const ArcadeResult: React.FC<{
 }> = ({ score, cleared, level, best, newBest, onAgain, onExit }) => (
   <div className="w-full h-full page-scroll flex flex-col items-center px-4 py-5 md:py-8 overflow-y-auto">
     <div className="self-start w-full max-w-2xl mb-4">
-      <ArcadeBackLink label="Terminal Arcade" onClick={onExit} />
+      <ArcadeBackLink label="Main Menu" onClick={onExit} />
     </div>
     <motion.div
       initial={{ opacity: 0, scale: 0.96 }}
@@ -230,7 +230,7 @@ export const ArcadeResult: React.FC<{
           onClick={onExit}
           className="flex-1 border border-white/20 text-white/60 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-all flex items-center justify-center gap-2"
         >
-          <ArrowLeft size={16} /> Terminal Arcade
+          <ArrowLeft size={16} /> Main Menu
         </button>
       </div>
     </motion.div>
