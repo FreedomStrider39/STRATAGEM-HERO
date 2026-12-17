@@ -542,7 +542,7 @@ const Game = () => {
                       </p>
                     </button>
 
-                    {/* DAILY EXTRACTION */}
+                    {/* DAILY MISSION */}
                     <button
                       onClick={() => {
                         setModePickerOpen(false);
@@ -554,10 +554,10 @@ const Game = () => {
                         <Clock className="w-8 h-8 md:w-10 md:h-10 text-orange-300" />
                       </div>
                       <span className="text-2xl md:text-3xl font-black text-orange-300 italic uppercase tracking-tighter">
-                        Daily Extraction
+                        Daily Mission
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
-                        5-code daily challenge
+                        One long code · one try a day
                       </p>
                     </button>
                   </div>

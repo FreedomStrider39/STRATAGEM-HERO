@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  LogIn,
   RotateCcw,
   Share2,
   Trophy,
@@ -20,15 +21,17 @@ import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import { useDailyExtraction } from "@/hooks/useDailyExtraction";
-import StratagemIcon from "@/components/StratagemIcon";
 import TouchControls from "@/components/TouchControls";
 import {
+  DailyAttemptRow,
   DailyScoreRow,
+  fetchDailyAttempt,
   fetchDailyLeaderboard,
   formatDailyTime,
   formatDayKey,
+  isAlreadyPlayedError,
   isDailySetupError,
-  submitDailyTime,
+  submitDailyMission,
   utcDayKey,
 } from "@/lib/dailyExtraction";
 import { appUrl, shareOrCopy } from "@/lib/share";
@@ -64,11 +67,10 @@ const DailyExtraction = () => {
   const [rows, setRows] = useState<DailyScoreRow[]>([]);
   const [boardLoading, setBoardLoading] = useState(true);
   const [boardError, setBoardError] = useState<"setup" | "offline" | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<"new-best" | "kept-best" | "guest" | null>(null);
-  const [saveError, setSaveError] = useState<"setup" | "offline" | null>(null);
-  const rowsRef = useRef<DailyScoreRow[]>([]);
-  rowsRef.current = rows;
+  const [myAttempt, setMyAttempt] = useState<DailyAttemptRow | null>(null);
+  const [checkingAttempt, setCheckingAttempt] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<"setup" | "offline" | null>(null);
   const submitKeyRef = useRef<string | null>(null);
 
   // Keep the date fresh if the page stays open across UTC midnight.
@@ -115,58 +117,83 @@ const DailyExtraction = () => {
 
   useEffect(() => {
     void loadLeaderboard(dayKey);
-    setSaved(null);
-    setSaveError(null);
     submitKeyRef.current = null;
+    setSubmitError(null);
   }, [dayKey, loadLeaderboard]);
 
-  // When a run finishes, submit the time (signed in) and refresh the board.
+  // Load today's attempt so a player can never play twice the same day.
   useEffect(() => {
-    if (game.phase !== "finished" || game.resultMs <= 0) return;
-    const key = `${dayKey}:${game.resultMs}`;
-    if (submitKeyRef.current === key) return;
-    submitKeyRef.current = key;
-
     let cancelled = false;
-    const run = async () => {
-      if (!user) {
-        if (!cancelled) {
-          setSaved("guest");
-          setSaveError(null);
-        }
-        await loadLeaderboard(dayKey);
-        return;
-      }
-
-      const previousBest =
-        rowsRef.current.find((row) => row.user_id === user.id)?.time_ms ?? null;
-      setSaving(true);
-      setSaveError(null);
-      try {
-        await submitDailyTime(dayKey, game.resultMs);
-        if (!cancelled) {
-          setSaved(
-            previousBest === null || game.resultMs < previousBest ? "new-best" : "kept-best"
-          );
-        }
-      } catch (err) {
-        console.debug("Daily submit failed:", err);
-        if (!cancelled) {
-          setSaved(null);
-          setSaveError(isDailySetupError(err) ? "setup" : "offline");
-        }
-      } finally {
-        if (!cancelled) setSaving(false);
-      }
-      if (!cancelled) await loadLeaderboard(dayKey);
-    };
-    void run();
+    setMyAttempt(null);
+    setSubmitError(null);
+    submitKeyRef.current = null;
+    if (!user) {
+      setCheckingAttempt(false);
+      return;
+    }
+    setCheckingAttempt(true);
+    fetchDailyAttempt(user.id, dayKey)
+      .then((row) => {
+        if (!cancelled) setMyAttempt(row);
+      })
+      .catch((err) => {
+        console.debug("Daily attempt load failed:", err);
+        if (!cancelled) setMyAttempt(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingAttempt(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [game.phase, game.resultMs, dayKey, user, loadLeaderboard]);
+  }, [dayKey, user]);
 
-  // Keyboard input while the challenge is running.
+  const persistAttempt = async (
+    cleared: boolean,
+    timeMs: number | null,
+    arrows: number
+  ) => {
+    if (!user) return;
+    const key = `${dayKey}:${cleared}:${cleared ? timeMs : arrows}`;
+    if (submitKeyRef.current === key) return;
+    submitKeyRef.current = key;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const row = await submitDailyMission(dayKey, cleared, timeMs, arrows);
+      if (row) setMyAttempt(row);
+      else setMyAttempt(await fetchDailyAttempt(user.id, dayKey));
+    } catch (err) {
+      if (isAlreadyPlayedError(err)) {
+        try {
+          setMyAttempt(await fetchDailyAttempt(user.id, dayKey));
+        } catch {
+          /* ignore */
+        }
+      } else {
+        console.debug("Daily submit failed:", err);
+        setSubmitError(isDailySetupError(err) ? "setup" : "offline");
+        // Allow the "Retry saving" button to try again.
+        submitKeyRef.current = null;
+      }
+    } finally {
+      setSubmitting(false);
+      await loadLeaderboard(dayKey);
+    }
+  };
+
+  // One attempt: record the result as soon as the run ends (clear or fail).
+  useEffect(() => {
+    if (!user) return;
+    if (game.phase === "finished" && game.resultMs > 0) {
+      void persistAttempt(true, game.resultMs, game.code.length);
+    } else if (game.phase === "failed") {
+      void persistAttempt(false, null, game.arrowsEntered);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.phase, game.resultMs, game.arrowsEntered, dayKey, user]);
+
+  // Keyboard input while the mission is running.
   const inputMethodRef = useRef<InputMethod>(inputMethod);
   inputMethodRef.current = inputMethod;
   const phaseRef = useRef(game.phase);
@@ -198,12 +225,34 @@ const DailyExtraction = () => {
 
   const myRowIndex = user ? rows.findIndex((row) => row.user_id === user.id) : -1;
 
+  // Result shown after finishing, failing, or when opening the page again
+  // after today's single attempt has already been used.
+  const showResult =
+    game.phase === "finished" ||
+    game.phase === "failed" ||
+    (game.phase === "idle" && myAttempt !== null);
+  const resultCleared =
+    game.phase === "finished"
+      ? true
+      : game.phase === "failed"
+        ? false
+        : Boolean(myAttempt?.cleared);
+  const resultTimeMs =
+    game.phase === "finished" ? game.resultMs : myAttempt?.time_ms ?? null;
+  const resultArrows =
+    game.phase === "finished"
+      ? game.code.length
+      : game.phase === "failed"
+        ? game.arrowsEntered
+        : myAttempt?.arrows_entered ?? 0;
+
   const handleShare = async () => {
-    const text = `I cleared today's Stratagem Hero 2 Daily Extraction in ${formatDailyTime(
-      game.resultMs
+    if (!resultCleared || resultTimeMs === null) return;
+    const text = `I cleared today's Stratagem Hero 2 Daily Mission in ${formatDailyTime(
+      resultTimeMs
     )} — beat my time:`;
     const res = await shareOrCopy({
-      title: "Stratagem Hero 2 — Daily Extraction",
+      title: "Stratagem Hero 2 — Daily Mission",
       text,
       url: `${appUrl()}#/daily`,
     });
@@ -211,8 +260,8 @@ const DailyExtraction = () => {
     else if (res === "failed") toast.error("COULD NOT SHARE");
   };
 
-  const currentStrat = game.queue[game.stepIndex] ?? null;
   const lowTime = game.timeLeft <= 6;
+  const codeLength = game.code.length;
 
   const leaderboard = (
     <div className="w-full max-w-2xl mt-6">
@@ -234,7 +283,7 @@ const DailyExtraction = () => {
         </div>
       ) : boardError === "setup" ? (
         <div className="border border-yellow-400/20 bg-yellow-400/[0.04] p-5 text-center text-[10px] md:text-xs font-black tracking-widest uppercase text-yellow-400/80">
-          Daily leaderboard not set up yet — run DAILY_EXTRACTION_SETUP.md
+          Daily leaderboard not set up yet — run DAILY_MISSION_SETUP.md
         </div>
       ) : boardError ? (
         <div className="border border-red-500/20 bg-red-500/5 p-5 text-center text-[10px] md:text-xs font-black tracking-widest uppercase text-red-400">
@@ -242,7 +291,7 @@ const DailyExtraction = () => {
         </div>
       ) : rows.length === 0 ? (
         <div className="border border-white/10 bg-white/[0.02] p-5 text-center text-[10px] md:text-xs font-bold tracking-widest uppercase text-white/40">
-          No extractions logged today — be the first
+          No one has cleared today's mission yet — be the first
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">
@@ -299,18 +348,14 @@ const DailyExtraction = () => {
             <div className="w-full h-full flex flex-col overflow-hidden relative">
               <div className="shrink-0 w-full px-3 md:px-6 pt-3 md:pt-4 flex flex-col items-center gap-2">
                 <div className="w-full max-w-3xl flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => game.cancel()}
-                    className="flex items-center gap-1 text-[9px] md:text-[11px] font-black tracking-widest uppercase text-white/40 hover:text-yellow-400 transition-colors"
-                  >
-                    <ArrowLeft size={14} /> Quit
-                  </button>
-                  <div className="flex items-center gap-3 md:gap-6 text-[9px] md:text-xs font-black uppercase tracking-widest">
-                    <span className="text-orange-300">
-                      Stratagem{" "}
+                  <span className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-orange-300/80">
+                    Daily Mission · {formatDayKey(dayKey)} UTC
+                  </span>
+                  <div className="flex items-center gap-3 md:gap-5 text-[9px] md:text-xs font-black uppercase tracking-widest">
+                    <span className="text-white/40">
+                      Arrows{" "}
                       <span className="text-yellow-400 tabular-nums">
-                        {Math.min(game.stepIndex + 1, game.steps)}/{game.steps}
+                        {Math.min(game.inputIndex, codeLength)}/{codeLength}
                       </span>
                     </span>
                     <span
@@ -341,49 +386,40 @@ const DailyExtraction = () => {
                 </div>
               </div>
 
-              {/* Stratagem */}
-              <div className="flex-1 flex flex-col items-center justify-center w-full relative overflow-hidden min-h-0">
-                {currentStrat && (
-                  <div className="flex flex-col items-center w-full h-full max-h-full justify-between py-1 md:py-4">
-                    <div className="flex-1 flex flex-col items-center justify-center w-full gap-4 md:gap-8 min-h-0 px-4">
-                      <div className="w-32 h-32 md:w-44 md:h-44 border-2 md:border-[4px] p-1.5 md:p-2 bg-black/40 relative overflow-hidden shrink-0 border-yellow-400 shadow-[0_0_30px_rgba(250,204,21,0.3)]">
-                        <StratagemIcon
-                          url={currentStrat.iconUrl}
-                          category={currentStrat.category}
-                          className="w-full h-full"
-                        />
-                      </div>
-
-                      <div className="w-full py-2 md:py-4 bg-yellow-400 shrink-0">
-                        <h2 className="text-[10px] md:text-3xl font-black text-center tracking-[0.1em] md:tracking-[0.2em] min-h-[1rem] md:min-h-[2.5rem] flex items-center justify-center uppercase italic text-black">
-                          {currentStrat.name}
-                        </h2>
-                      </div>
-
-                      <div
-                        className={`flex flex-nowrap justify-center gap-1.5 md:gap-4 w-full px-4 overflow-x-auto no-scrollbar shrink-0 ${
-                          game.lastInputCorrect === false ? "animate-shake" : ""
-                        }`}
-                      >
-                        {currentStrat.sequence.map((dir, idx) => (
-                          <svg
-                            key={idx}
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            aria-hidden="true"
-                            className={`w-10 h-10 md:w-16 md:h-16 shrink-0 transition-all duration-75 ${ROTATION[dir]} ${
-                              idx < game.inputIndex
-                                ? "text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)]"
-                                : "text-[#222222]"
-                            }`}
-                          >
-                            <path d="M12 2L3 11H8V22H16V11H21L12 2Z" />
-                          </svg>
-                        ))}
-                      </div>
-                    </div>
+              {/* The random code — arrows only, no icon, no name */}
+              <div className="flex-1 flex flex-col items-center justify-center w-full relative overflow-hidden min-h-0 px-4">
+                <div className="flex flex-col items-center gap-5 md:gap-8 w-full max-w-3xl">
+                  <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-300/70">
+                    Enter the extraction code
+                  </span>
+                  <div
+                    className={`flex flex-wrap items-center justify-center gap-1.5 md:gap-3 w-full ${
+                      game.lastInputCorrect === false ? "animate-shake" : ""
+                    }`}
+                  >
+                    {game.code.map((dir, idx) => {
+                      const done = idx < game.inputIndex;
+                      return (
+                        <svg
+                          key={idx}
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                          className={`w-9 h-9 md:w-14 md:h-14 shrink-0 transition-all duration-75 ${ROTATION[dir]} ${
+                            done
+                              ? "text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)]"
+                              : "text-[#222222]"
+                          }`}
+                        >
+                          <path d="M12 2L3 11H8V22H16V11H21L12 2Z" />
+                        </svg>
+                      );
+                    })}
                   </div>
-                )}
+                  <p className="text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center">
+                    Wrong arrow restarts the whole code · the timer drains faster as you go
+                  </p>
+                </div>
 
                 {game.phase === "countdown" && (
                   <motion.div
@@ -392,7 +428,7 @@ const DailyExtraction = () => {
                     className="absolute inset-0 bg-black/85 z-40 flex flex-col items-center justify-center gap-3 md:gap-5 p-4 text-center"
                   >
                     <span className="text-[10px] md:text-sm font-black tracking-[0.3em] uppercase text-orange-300/80">
-                      Pelican Extraction Inbound
+                      One attempt · no do-overs
                     </span>
                     <motion.span
                       key={game.countdown}
@@ -404,8 +440,15 @@ const DailyExtraction = () => {
                       {game.countdown}
                     </motion.span>
                     <p className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/50 max-w-xs leading-relaxed">
-                      Clear 5 stratagems before the timer dies
+                      {codeLength} random arrows · clear them before the timer dies
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => game.cancel()}
+                      className="mt-2 border border-white/20 text-white/50 hover:text-yellow-400 hover:border-yellow-400/40 px-4 py-2 text-[9px] md:text-[10px] font-black tracking-[0.2em] uppercase transition-colors"
+                    >
+                      Cancel (does not use your attempt)
+                    </button>
                   </motion.div>
                 )}
               </div>
@@ -427,12 +470,149 @@ const DailyExtraction = () => {
                   <ArrowLeft size={14} /> Main Menu
                 </Link>
                 <span className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-white/30">
-                  Daily Extraction · {formatDayKey(dayKey)} UTC
+                  Daily Mission · {formatDayKey(dayKey)} UTC
                 </span>
               </div>
 
-              {/* IDLE / INTRO */}
-              {game.phase === "idle" && (
+              {/* INTRO (not played yet today) */}
+              {showResult ? (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="w-full max-w-2xl flex flex-col items-center text-center"
+                >
+                  {resultCleared ? (
+                    <>
+                      <CheckCircle2 className="w-10 h-10 md:w-14 md:h-14 text-emerald-400 mb-2" />
+                      <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-300/80">
+                        Daily Mission · {formatDayKey(dayKey)} UTC
+                      </span>
+                      <h1 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-yellow-400 text-glow-yellow">
+                        Mission Complete
+                      </h1>
+
+                      <div className="grid grid-cols-2 gap-2 md:gap-4 w-full max-w-md mt-4">
+                        <div className="bg-white/5 border border-yellow-400/30 p-3 md:p-4 flex flex-col items-center">
+                          <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
+                            Your time
+                          </span>
+                          <span className="text-2xl md:text-4xl font-black italic text-yellow-400 tabular-nums leading-tight">
+                            {resultTimeMs !== null ? formatDailyTime(resultTimeMs) : "—"}
+                          </span>
+                        </div>
+                        <div className="bg-white/5 border border-cyan-400/30 p-3 md:p-4 flex flex-col items-center">
+                          <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
+                            Today's rank
+                          </span>
+                          <span className="text-2xl md:text-4xl font-black italic text-cyan-300 tabular-nums leading-tight">
+                            {myRowIndex >= 0 ? `#${myRowIndex + 1}` : "—"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="min-h-[20px] mt-3 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase">
+                        {submitting ? (
+                          <span className="text-cyan-300 animate-pulse">Saving your time...</span>
+                        ) : submitError === "setup" ? (
+                          <span className="text-yellow-400/70">
+                            Leaderboard not set up yet — run DAILY_MISSION_SETUP.md
+                          </span>
+                        ) : submitError === "offline" ? (
+                          <span className="text-red-400">
+                            Could not save your attempt —{" "}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void persistAttempt(
+                                  true,
+                                  resultTimeMs ?? 0,
+                                  game.code.length
+                                )
+                              }
+                              className="underline underline-offset-2 hover:text-yellow-400"
+                            >
+                              retry saving
+                            </button>
+                          </span>
+                        ) : myAttempt ? (
+                          <span className="text-emerald-400">
+                            Attempt recorded · one try per day
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2 md:gap-3 w-full max-w-md mt-4">
+                        <button
+                          type="button"
+                          onClick={() => void handleShare()}
+                          className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
+                        >
+                          <Share2 size={16} /> Share Result
+                        </button>
+                        <Link
+                          to="/game"
+                          className="flex-1 border border-white/20 text-white/60 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-all flex items-center justify-center gap-2"
+                        >
+                          <ArrowLeft size={16} /> Main Menu
+                        </Link>
+                      </div>
+                      <p className="mt-3 text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30">
+                        Come back tomorrow for a new mission
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="w-10 h-10 md:w-14 md:h-14 text-red-400/80 mb-2" />
+                      <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-300/80">
+                        Daily Mission · {formatDayKey(dayKey)} UTC
+                      </span>
+                      <h1 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-red-400">
+                        Mission Failed
+                      </h1>
+                      <p className="mt-3 text-[10px] md:text-sm font-black tracking-[0.2em] uppercase text-white/50">
+                        You entered{" "}
+                        <span className="text-yellow-400">
+                          {Math.min(resultArrows, codeLength)}/{codeLength}
+                        </span>{" "}
+                        arrows before the timer ran out.
+                      </p>
+                      <div className="min-h-[20px] mt-3 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase">
+                        {submitting ? (
+                          <span className="text-cyan-300 animate-pulse">Saving your attempt...</span>
+                        ) : submitError === "setup" ? (
+                          <span className="text-yellow-400/70">
+                            Leaderboard not set up yet — run DAILY_MISSION_SETUP.md
+                          </span>
+                        ) : submitError === "offline" ? (
+                          <span className="text-red-400">
+                            Could not save your attempt —{" "}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void persistAttempt(false, null, game.arrowsEntered)
+                              }
+                              className="underline underline-offset-2 hover:text-yellow-400"
+                            >
+                              retry saving
+                            </button>
+                          </span>
+                        ) : myAttempt ? (
+                          <span className="text-white/40">Attempt recorded · no do-overs</span>
+                        ) : null}
+                      </div>
+                      <p className="mt-4 text-[9px] md:text-xs font-bold tracking-widest uppercase text-white/35">
+                        One attempt per day — come back tomorrow for a new mission.
+                      </p>
+                      <Link
+                        to="/game"
+                        className="mt-4 w-full max-w-xs border border-white/20 text-white/60 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-all flex items-center justify-center gap-2"
+                      >
+                        <ArrowLeft size={16} /> Main Menu
+                      </Link>
+                    </>
+                  )}
+                </motion.div>
+              ) : (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -442,163 +622,53 @@ const DailyExtraction = () => {
                     <Clock className="w-7 h-7 md:w-8 md:h-8 text-orange-300" />
                   </div>
                   <h1 className="text-3xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-orange-300 drop-shadow-[0_0_25px_rgba(251,146,60,0.45)]">
-                    Daily Extraction
+                    Daily Mission
                   </h1>
                   <p className="mt-2 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/40 max-w-xl leading-relaxed">
-                    Pelican extraction is inbound. Today's 5 random stratagems are the same for
-                    every Helldiver — clear the whole code before the clock runs out.
+                    One random long code every UTC day — the same for every Helldiver. No icon,
+                    no name, just arrows. You get exactly one attempt.
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 w-full mt-5">
-                    <RuleBox value="5 stratagems" label="One long extraction code · arrows shown" />
-                    <RuleBox value="18s + 1.5s" label="Start timer · back for every cleared code" />
-                    <RuleBox value="Timer attack" label="Drain speeds up each code — fastest time tops the board" />
+                    <RuleBox value="12–16 arrows" label="One long random code, different every day" />
+                    <RuleBox value="18s · timer attack" label="Clock drains faster the further you get" />
+                    <RuleBox value="1 attempt" label="No do-overs — fastest clears top today's board" />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
-                    {game.queue.map((strat, idx) => (
-                      <div
-                        key={`${strat.name}-${idx}`}
-                        className="flex items-center gap-2 bg-black/40 border border-white/10 pl-1.5 pr-2.5 py-1.5"
+                  {!user && !authLoading ? (
+                    <>
+                      <Link
+                        to="/login"
+                        className="mt-5 md:mt-6 w-full max-w-xs bg-yellow-400 text-black py-3.5 md:py-4 font-black text-sm md:text-base tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]"
                       >
-                        <div className="w-7 h-7 md:w-8 md:h-8 border border-white/10 bg-black/40 overflow-hidden shrink-0">
-                          <StratagemIcon
-                            url={strat.iconUrl}
-                            category={strat.category}
-                            className="w-full h-full"
-                          />
-                        </div>
-                        <span className="text-[7px] md:text-[9px] font-black uppercase tracking-wider text-white/70 max-w-[110px] md:max-w-[140px] truncate">
-                          {strat.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => game.start()}
-                    className="mt-5 md:mt-6 w-full max-w-xs bg-yellow-400 text-black py-3.5 md:py-4 font-black text-sm md:text-base tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]"
-                  >
-                    <Clock size={18} /> Start Extraction
-                  </button>
-                  <p className="mt-2 text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30">
-                    3-2-1 countdown · unlimited attempts · only your fastest time counts
-                  </p>
-                  {!user && !authLoading && (
-                    <p className="mt-1 text-[8px] md:text-[10px] font-black tracking-widest uppercase text-white/35">
-                      Playing as guest —{" "}
-                      <Link to="/login" className="text-yellow-400 underline">
-                        sign in
-                      </Link>{" "}
-                      to post your time on the leaderboard
-                    </p>
+                        <LogIn size={18} /> Sign In To Play
+                      </Link>
+                      <p className="mt-2 text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 max-w-sm leading-relaxed">
+                        Sign in to take today's mission — one attempt per day per account.
+                      </p>
+                    </>
+                  ) : checkingAttempt ? (
+                    <div className="mt-5 md:mt-6 flex items-center gap-2 text-cyan-300">
+                      <Loader2 size={16} className="animate-spin" />
+                      <span className="text-[10px] md:text-xs font-black tracking-widest uppercase">
+                        Checking today's attempt...
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => game.start()}
+                        className="mt-5 md:mt-6 w-full max-w-xs bg-yellow-400 text-black py-3.5 md:py-4 font-black text-sm md:text-base tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]"
+                      >
+                        <Clock size={18} /> Start Mission
+                      </button>
+                      <p className="mt-2 text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 max-w-sm leading-relaxed">
+                        Warning: starting begins your only attempt today. Cancelling during the
+                        3-2-1 countdown does not use it.
+                      </p>
+                    </>
                   )}
-                </motion.div>
-              )}
-
-              {/* FINISHED */}
-              {game.phase === "finished" && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="w-full max-w-2xl flex flex-col items-center text-center"
-                >
-                  <CheckCircle2 className="w-10 h-10 md:w-14 md:h-14 text-emerald-400 mb-2" />
-                  <h1 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-yellow-400 text-glow-yellow">
-                    Extraction Secured
-                  </h1>
-
-                  <div className="grid grid-cols-2 gap-2 md:gap-4 w-full max-w-md mt-4">
-                    <div className="bg-white/5 border border-yellow-400/30 p-3 md:p-4 flex flex-col items-center">
-                      <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
-                        Your time
-                      </span>
-                      <span className="text-2xl md:text-4xl font-black italic text-yellow-400 tabular-nums leading-tight">
-                        {formatDailyTime(game.resultMs)}
-                      </span>
-                    </div>
-                    <div className="bg-white/5 border border-cyan-400/30 p-3 md:p-4 flex flex-col items-center">
-                      <span className="text-[7px] md:text-[9px] font-black tracking-[0.2em] uppercase text-white/40">
-                        Today's rank
-                      </span>
-                      <span className="text-2xl md:text-4xl font-black italic text-cyan-300 tabular-nums leading-tight">
-                        {myRowIndex >= 0 ? `#${myRowIndex + 1}` : "—"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="min-h-[20px] mt-3 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase">
-                    {saving ? (
-                      <span className="text-cyan-300 animate-pulse">Saving your time...</span>
-                    ) : saved === "new-best" ? (
-                      <span className="text-emerald-400">New personal best today!</span>
-                    ) : saved === "kept-best" ? (
-                      <span className="text-white/40">
-                        Your best today is still{" "}
-                        {myRowIndex >= 0 ? formatDailyTime(rows[myRowIndex].time_ms) : "faster"}
-                      </span>
-                    ) : saved === "guest" ? (
-                      <span className="text-white/40">
-                        Guest run —{" "}
-                        <Link to="/login" className="text-yellow-400 underline">
-                          sign in
-                        </Link>{" "}
-                        to post a time
-                      </span>
-                    ) : saveError === "setup" ? (
-                      <span className="text-yellow-400/70">Leaderboard not set up yet</span>
-                    ) : saveError === "offline" ? (
-                      <span className="text-red-400">Could not save your time</span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-2 md:gap-3 w-full max-w-md mt-4">
-                    <button
-                      type="button"
-                      onClick={() => game.start()}
-                      className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
-                    >
-                      <RotateCcw size={16} /> Try Again
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleShare()}
-                      className="flex-1 border border-cyan-400/40 text-cyan-300 py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-cyan-400/10 transition-all flex items-center justify-center gap-2"
-                    >
-                      <Share2 size={16} /> Share Result
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* FAILED */}
-              {game.phase === "failed" && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="w-full max-w-2xl flex flex-col items-center text-center"
-                >
-                  <AlertTriangle className="w-10 h-10 md:w-14 md:h-14 text-red-400/80 mb-2" />
-                  <h1 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-red-400">
-                    Extraction Failed
-                  </h1>
-                  <p className="mt-3 text-[10px] md:text-sm font-black tracking-[0.2em] uppercase text-white/50">
-                    You cleared{" "}
-                    <span className="text-yellow-400">
-                      {game.cleared}/{game.steps}
-                    </span>{" "}
-                    stratagems before the timer ran out.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2 md:gap-3 w-full max-w-md mt-5">
-                    <button
-                      type="button"
-                      onClick={() => game.start()}
-                      className="flex-1 bg-yellow-400 text-black py-3 md:py-4 font-black text-xs md:text-sm tracking-[0.2em] uppercase hover:bg-yellow-500 transition-all flex items-center justify-center gap-2"
-                    >
-                      <RotateCcw size={16} /> Try Again
-                    </button>
-                  </div>
                 </motion.div>
               )}
 
