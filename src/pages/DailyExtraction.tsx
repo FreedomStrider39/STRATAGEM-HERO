@@ -349,7 +349,7 @@ const DailyExtraction = () => {
               <div className="shrink-0 w-full px-3 md:px-6 pt-3 md:pt-4 flex flex-col items-center gap-2">
                 <div className="w-full max-w-3xl flex items-center justify-between gap-2">
                   <span className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-orange-300/80">
-                    Daily Mission · {formatDayKey(dayKey)} UTC
+                    Daily Mission
                   </span>
                   <div className="flex items-center gap-3 md:gap-5 text-[9px] md:text-xs font-black uppercase tracking-widest">
                     <span className="text-white/40">
@@ -469,9 +469,6 @@ const DailyExtraction = () => {
                 >
                   <ArrowLeft size={14} /> Main Menu
                 </Link>
-                <span className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-white/30">
-                  Daily Mission · {formatDayKey(dayKey)} UTC
-                </span>
               </div>
 
               {/* INTRO (not played yet today) */}
@@ -624,10 +621,6 @@ const DailyExtraction = () => {
                   <h1 className="text-3xl md:text-6xl font-black italic tracking-tighter uppercase leading-none text-orange-300 drop-shadow-[0_0_25px_rgba(251,146,60,0.45)]">
                     Daily Mission
                   </h1>
-                  <p className="mt-2 text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/40 max-w-xl leading-relaxed">
-                    One random long code every UTC day — the same for every Helldiver. No icon,
-                    no name, just arrows. You get exactly one attempt.
-                  </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 w-full mt-5">
                     <RuleBox value="12–16 arrows" label="One long random code, different every day" />
