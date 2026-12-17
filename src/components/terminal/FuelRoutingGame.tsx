@@ -310,8 +310,11 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     const key = `${r},${c}`;
                     const idx = pathIndex.get(key);
                     const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
-                    const visited = idx !== undefined && idx < pos && !solved;
                     const onSolvedPath = solved && idx !== undefined;
+                    // Trail fades with distance behind the token: 1 = white,
+                    // 2 = light grey, 3 = mid grey, 4+ = dark grey.
+                    const trailDistance =
+                      !solved && idx !== undefined && idx < pos ? pos - idx : 0;
                     // On a mistake every square NOT on the hidden path flashes red.
                     const isWrongFlash = flashing && idx === undefined;
 
@@ -323,8 +326,14 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       cellClass += "bg-yellow-400 ";
                     } else if (onSolvedPath) {
                       cellClass += "bg-emerald-400/80 ";
-                    } else if (visited) {
-                      cellClass += "bg-slate-200/80 ";
+                    } else if (trailDistance === 1) {
+                      cellClass += "bg-white ";
+                    } else if (trailDistance === 2) {
+                      cellClass += "bg-zinc-400 ";
+                    } else if (trailDistance === 3) {
+                      cellClass += "bg-zinc-600 ";
+                    } else if (trailDistance >= 4) {
+                      cellClass += "bg-zinc-700/60 ";
                     } else {
                       cellClass += "bg-white/[0.02] ";
                     }
