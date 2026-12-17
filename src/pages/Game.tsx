@@ -557,7 +557,7 @@ const Game = () => {
                         Daily Mission
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
-                        One long code · one try a day
+                        3 rounds · one timer · one try a day
                       </p>
                     </button>
                   </div>

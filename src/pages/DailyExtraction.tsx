@@ -186,7 +186,7 @@ const DailyExtraction = () => {
   useEffect(() => {
     if (!user) return;
     if (game.phase === "finished" && game.resultMs > 0) {
-      void persistAttempt(true, game.resultMs, game.code.length);
+      void persistAttempt(true, game.resultMs, game.totalArrows);
     } else if (game.phase === "failed") {
       void persistAttempt(false, null, game.arrowsEntered);
     }
@@ -241,14 +241,14 @@ const DailyExtraction = () => {
     game.phase === "finished" ? game.resultMs : myAttempt?.time_ms ?? null;
   const resultArrows =
     game.phase === "finished"
-      ? game.code.length
+      ? game.totalArrows
       : game.phase === "failed"
         ? game.arrowsEntered
         : myAttempt?.arrows_entered ?? 0;
 
   const handleShare = async () => {
     if (!resultCleared || resultTimeMs === null) return;
-    const text = `I cleared today's Stratagem Hero 2 Daily Mission in ${formatDailyTime(
+    const text = `I cleared today's ${game.roundCount}-round Stratagem Hero 2 Daily Mission in ${formatDailyTime(
       resultTimeMs
     )} — beat my time:`;
     const res = await shareOrCopy({
@@ -262,6 +262,7 @@ const DailyExtraction = () => {
 
   const lowTime = game.timeLeft <= 6;
   const codeLength = game.code.length;
+  const totalArrows = game.totalArrows;
 
   const leaderboard = (
     <div className="w-full max-w-2xl mt-6">
@@ -349,13 +350,16 @@ const DailyExtraction = () => {
               <div className="shrink-0 w-full px-3 md:px-6 pt-3 md:pt-4 flex flex-col items-center gap-2">
                 <div className="w-full max-w-3xl flex items-center justify-between gap-2">
                   <span className="text-[9px] md:text-[11px] font-black tracking-[0.2em] uppercase text-orange-300/80">
-                    Daily Mission
+                    Daily Mission · Round{" "}
+                    <span className="text-orange-200">
+                      {game.roundIndex + 1}/{game.roundCount}
+                    </span>
                   </span>
                   <div className="flex items-center gap-3 md:gap-5 text-[9px] md:text-xs font-black uppercase tracking-widest">
                     <span className="text-white/40">
                       Arrows{" "}
                       <span className="text-yellow-400 tabular-nums">
-                        {Math.min(game.inputIndex, codeLength)}/{codeLength}
+                        {game.arrowsDone}/{totalArrows}
                       </span>
                     </span>
                     <span
@@ -390,10 +394,15 @@ const DailyExtraction = () => {
               <div className="flex-1 flex flex-col items-center justify-center w-full relative overflow-hidden min-h-0 px-4">
                 <div className="flex flex-col items-center gap-5 md:gap-8 w-full max-w-5xl">
                   <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-300/70">
-                    Enter the extraction code
+                    Enter the extraction code · Round {game.roundIndex + 1} of{" "}
+                    {game.roundCount}
                   </span>
                   {/* Always one single line: the arrows share the width evenly and shrink to fit. */}
-                  <div
+                  <motion.div
+                    key={game.roundIndex}
+                    initial={{ opacity: 0.5, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.12 }}
                     className={`grid items-center w-full gap-0.5 sm:gap-1.5 md:gap-2.5 ${
                       game.lastInputCorrect === false ? "animate-shake" : ""
                     }`}
@@ -420,9 +429,10 @@ const DailyExtraction = () => {
                         </svg>
                       );
                     })}
-                  </div>
+                  </motion.div>
                   <p className="text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center">
-                    Wrong arrow restarts the whole code · the timer drains faster as you go
+                    Wrong arrow restarts this round's code · one timer for all {game.roundCount}{" "}
+                    rounds — it never resets
                   </p>
                 </div>
 
@@ -444,8 +454,9 @@ const DailyExtraction = () => {
                     >
                       {game.countdown}
                     </motion.span>
-                    <p className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/50 max-w-xs leading-relaxed">
-                      {codeLength} random arrows · clear them before the timer dies
+                    <p className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/50 max-w-sm leading-relaxed">
+                      {game.roundCount} rounds · {totalArrows} random arrows · one timer, it
+                      never resets
                     </p>
                     <button
                       type="button"
@@ -528,7 +539,7 @@ const DailyExtraction = () => {
                                 void persistAttempt(
                                   true,
                                   resultTimeMs ?? 0,
-                                  game.code.length
+                                  totalArrows
                                 )
                               }
                               className="underline underline-offset-2 hover:text-yellow-400"
@@ -574,7 +585,7 @@ const DailyExtraction = () => {
                       <p className="mt-3 text-[10px] md:text-sm font-black tracking-[0.2em] uppercase text-white/50">
                         You entered{" "}
                         <span className="text-yellow-400">
-                          {Math.min(resultArrows, codeLength)}/{codeLength}
+                          {Math.min(resultArrows, totalArrows)}/{totalArrows}
                         </span>{" "}
                         arrows before the timer ran out.
                       </p>
@@ -628,9 +639,9 @@ const DailyExtraction = () => {
                   </h1>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 w-full mt-5">
-                    <RuleBox value="12–16 arrows" label="One long random code, different every day" />
-                    <RuleBox value="18s · timer attack" label="Clock drains faster the further you get" />
-                    <RuleBox value="1 attempt" label="No do-overs — fastest clears top today's board" />
+                    <RuleBox value="3 rounds" label="12–16 random arrows each, different every day" />
+                    <RuleBox value="18s · one timer" label="Never resets between rounds and drains faster as you go" />
+                    <RuleBox value="1 attempt" label="No do-overs — fastest full clears top today's board" />
                   </div>
 
                   {!user && !authLoading ? (

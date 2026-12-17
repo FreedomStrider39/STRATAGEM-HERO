@@ -3,17 +3,19 @@ import { createDuelRng } from "@/lib/multiplayer";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Daily Mission — one shared random long code per UTC day.
+ * Daily Mission — three shared random long codes per UTC day, one timer.
  *
- * Not a normal stratagem: every day a seeded RNG produces one long arrow code
- * (12–16 arrows, no icon, no name) that is identical for every player. The
- * timer starts at 18s and drains faster the further you get ("timer attack").
- * You get exactly ONE attempt per day: a cleared run ranks by fastest time on
- * the separate daily leaderboard, a failed run counts as your attempt too.
+ * Not normal stratagems: every day a seeded RNG produces three long arrow
+ * codes (12–16 arrows each, no icon, no name) that are identical for every
+ * player. The timer starts at 18s, never resets between rounds, and drains
+ * faster the further you get ("timer attack"). You get exactly ONE attempt per
+ * day: a cleared run ranks by fastest time on the separate daily leaderboard,
+ * a failed run counts as your attempt too.
  */
 
 export const DAILY_CODE_MIN = 12;
 export const DAILY_CODE_MAX = 16;
+export const DAILY_ROUNDS = 3;
 export const DAILY_START_TIME = 18;
 export const DAILY_MAX_TIME = 18;
 export const DAILY_DRAIN_BASE = 1.0;
@@ -50,27 +52,30 @@ const hashString = (input: string): number => {
 
 const DIRECTIONS: Direction[] = ["U", "D", "L", "R"];
 
-/**
- * Today's random code: 12–16 arrows, deterministic from the UTC date, same for
- * every player. Never more than two identical arrows in a row.
- */
-export const getDailyCode = (dayKey: string): Direction[] => {
-  const rng = createDuelRng(hashString(`daily-mission:${dayKey}`));
+const generateCode = (rng: () => number): Direction[] => {
   const length =
     DAILY_CODE_MIN + Math.floor(rng() * (DAILY_CODE_MAX - DAILY_CODE_MIN + 1));
   const code: Direction[] = [];
   for (let i = 0; i < length; i++) {
     let dir = DIRECTIONS[Math.floor(rng() * DIRECTIONS.length)];
-    if (
-      i >= 2 &&
-      code[i - 1] === dir &&
-      code[i - 2] === dir
-    ) {
+    if (i >= 2 && code[i - 1] === dir && code[i - 2] === dir) {
       dir = DIRECTIONS[Math.floor(rng() * DIRECTIONS.length)];
     }
     code.push(dir);
   }
   return code;
+};
+
+/**
+ * Today's rounds: DAILY_ROUNDS random codes of 12–16 arrows each, deterministic
+ * from the UTC date, same for every player. Never more than two identical
+ * arrows in a row.
+ */
+export const getDailyCodes = (dayKey: string): Direction[][] => {
+  const rng = createDuelRng(hashString(`daily-mission:${dayKey}`));
+  const rounds: Direction[][] = [];
+  for (let r = 0; r < DAILY_ROUNDS; r++) rounds.push(generateCode(rng));
+  return rounds;
 };
 
 /** Drains per second: 1.0/s at the start, up to 1.9/s as the progress fills. */

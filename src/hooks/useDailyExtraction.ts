@@ -5,20 +5,32 @@ import {
   DAILY_MAX_TIME,
   DAILY_START_TIME,
   dailyDrainRate,
-  getDailyCode,
+  getDailyCodes,
 } from "@/lib/dailyExtraction";
 
 export type DailyPhase = "idle" | "countdown" | "playing" | "finished" | "failed";
 
 /**
- * Gameplay loop for the Daily Mission: one long random arrow code (12–16
- * arrows), 18s on the clock and a drain that speeds up as you enter more
- * arrows. A wrong arrow resets the code to the first arrow. Clearing it ends
- * in "finished" with the elapsed ms; the timer hitting 0 ends in "failed".
+ * Gameplay loop for the Daily Mission: 3 rounds of long random arrow codes
+ * (12–16 arrows each), 18s on the clock shared across every round — it never
+ * resets between rounds — and a drain that speeds up as overall progress fills.
+ * A wrong arrow restarts the current round's code from its first arrow.
+ * Clearing all rounds ends in "finished" with the total elapsed ms; the timer
+ * hitting 0 ends in "failed".
  */
 export const useDailyExtraction = (dayKey: string) => {
-  const [code, setCode] = useState<Direction[]>(() => getDailyCode(dayKey));
-  const codeRef = useRef<Direction[]>(code);
+  const [codes, setCodes] = useState<Direction[][]>(() => getDailyCodes(dayKey));
+  const codesRef = useRef<Direction[][]>(codes);
+  const totalArrows = codes.reduce((sum, round) => sum + round.length, 0);
+  const totalArrowsRef = useRef(totalArrows);
+
+  const [roundIndex, setRoundIndex] = useState(0);
+  const roundIndexRef = useRef(0);
+  const [completedArrows, setCompletedArrows] = useState(0);
+  const completedArrowsRef = useRef(0);
+
+  const code = codes[roundIndex] ?? codes[0] ?? [];
+  const roundCount = codes.length;
 
   const [phase, setPhase] = useState<DailyPhase>("idle");
   const phaseRef = useRef<DailyPhase>("idle");
@@ -59,15 +71,11 @@ export const useDailyExtraction = (dayKey: string) => {
     flashRef.current = setTimeout(() => setLastInputCorrect(null), duration);
   }, []);
 
-  // New UTC day while the page is open: load the new code and reset.
-  useEffect(() => {
-    const next = getDailyCode(dayKey);
-    codeRef.current = next;
-    setCode(next);
-    clearTimers();
-    audioManager.stopBgm();
-    setPhaseBoth("idle");
-    setCountdown(0);
+  const resetRunState = useCallback(() => {
+    roundIndexRef.current = 0;
+    setRoundIndex(0);
+    completedArrowsRef.current = 0;
+    setCompletedArrows(0);
     inputIndexRef.current = 0;
     setInputIndex(0);
     timeLeftRef.current = DAILY_START_TIME;
@@ -76,14 +84,29 @@ export const useDailyExtraction = (dayKey: string) => {
     setResultMs(0);
     setArrowsEntered(0);
     elapsedRef.current = 0;
-  }, [dayKey, clearTimers, setPhaseBoth]);
+  }, []);
+
+  const loadCodes = useCallback((key: string) => {
+    const next = getDailyCodes(key);
+    codesRef.current = next;
+    totalArrowsRef.current = next.reduce((sum, round) => sum + round.length, 0);
+    setCodes(next);
+  }, []);
+
+  // New UTC day while the page is open: load the new rounds and reset.
+  useEffect(() => {
+    loadCodes(dayKey);
+    clearTimers();
+    audioManager.stopBgm();
+    setPhaseBoth("idle");
+    setCountdown(0);
+    resetRunState();
+  }, [dayKey, loadCodes, clearTimers, setPhaseBoth, resetRunState]);
 
   const start = useCallback(() => {
     clearTimers();
     audioManager.stopBgm();
-    const nextCode = getDailyCode(dayKey);
-    codeRef.current = nextCode;
-    setCode(nextCode);
+    loadCodes(dayKey);
 
     let remaining = 3;
     setCountdown(remaining);
@@ -102,40 +125,28 @@ export const useDailyExtraction = (dayKey: string) => {
         countdownRef.current = null;
       }
       setCountdown(0);
-      inputIndexRef.current = 0;
-      setInputIndex(0);
-      timeLeftRef.current = DAILY_START_TIME;
-      setTimeLeft(DAILY_START_TIME);
-      elapsedRef.current = 0;
+      resetRunState();
       lastTickRef.current = Date.now();
-      setResultMs(0);
-      setArrowsEntered(0);
-      setLastInputCorrect(null);
       setPhaseBoth("playing");
       audioManager.playStart();
       audioManager.startBgm();
     }, 1000);
-  }, [clearTimers, dayKey, setPhaseBoth]);
+  }, [clearTimers, dayKey, loadCodes, setPhaseBoth, resetRunState]);
 
   const cancel = useCallback(() => {
     clearTimers();
     audioManager.stopBgm();
     setCountdown(0);
     setPhaseBoth("idle");
-    inputIndexRef.current = 0;
-    setInputIndex(0);
-    timeLeftRef.current = DAILY_START_TIME;
-    setTimeLeft(DAILY_START_TIME);
-    setResultMs(0);
-    setArrowsEntered(0);
-    setLastInputCorrect(null);
-    elapsedRef.current = 0;
-  }, [clearTimers, setPhaseBoth]);
+    resetRunState();
+  }, [clearTimers, setPhaseBoth, resetRunState]);
 
   const handleInput = useCallback(
     (direction: Direction) => {
       if (phaseRef.current !== "playing") return;
-      const seq = codeRef.current;
+      const allCodes = codesRef.current;
+      const seq = allCodes[roundIndexRef.current];
+      if (!seq) return;
       const ii = inputIndexRef.current;
       if (!seq[ii]) return;
 
@@ -148,11 +159,29 @@ export const useDailyExtraction = (dayKey: string) => {
           audioManager.playHit();
           return;
         }
-        // Whole code cleared.
+        // Current round cleared.
+        const isLastRound = roundIndexRef.current + 1 >= allCodes.length;
+        if (!isLastRound) {
+          // Advance to the next round; the timer keeps running untouched.
+          const doneAll = completedArrowsRef.current + seq.length;
+          completedArrowsRef.current = doneAll;
+          setCompletedArrows(doneAll);
+          roundIndexRef.current += 1;
+          setRoundIndex(roundIndexRef.current);
+          inputIndexRef.current = 0;
+          setInputIndex(0);
+          flash(true, 180);
+          audioManager.playCorrect();
+          return;
+        }
+        // Final round cleared: mission complete.
+        const total = totalArrowsRef.current;
+        completedArrowsRef.current = total;
+        setCompletedArrows(total);
         const ms = Math.max(1, Math.round(elapsedRef.current * 1000));
         inputIndexRef.current = nextIdx;
         setInputIndex(nextIdx);
-        setArrowsEntered(seq.length);
+        setArrowsEntered(total);
         setResultMs(ms);
         flash(true, 200);
         audioManager.playCorrect();
@@ -162,7 +191,7 @@ export const useDailyExtraction = (dayKey: string) => {
         return;
       }
 
-      // Wrong arrow: restart the code from the first arrow.
+      // Wrong arrow: restart only the current round's code from its first arrow.
       audioManager.playError();
       inputIndexRef.current = 0;
       setInputIndex(0);
@@ -171,7 +200,7 @@ export const useDailyExtraction = (dayKey: string) => {
     [flash, setPhaseBoth]
   );
 
-  // Timer loop with real elapsed time; drain speeds up with progress.
+  // Timer loop with real elapsed time; one clock for all rounds, no resets.
   useEffect(() => {
     if (phase !== "playing") return;
     lastTickRef.current = Date.now();
@@ -181,14 +210,16 @@ export const useDailyExtraction = (dayKey: string) => {
       lastTickRef.current = now;
       elapsedRef.current += dt;
 
-      const len = Math.max(1, codeRef.current.length);
-      const drain = dailyDrainRate(inputIndexRef.current / len);
+      const total = Math.max(1, totalArrowsRef.current);
+      const progress =
+        (completedArrowsRef.current + inputIndexRef.current) / total;
+      const drain = dailyDrainRate(progress);
       const next = timeLeftRef.current - drain * dt;
       if (next <= 0) {
         clearInterval(id);
         timeLeftRef.current = 0;
         setTimeLeft(0);
-        setArrowsEntered(inputIndexRef.current);
+        setArrowsEntered(completedArrowsRef.current + inputIndexRef.current);
         audioManager.playFailure();
         audioManager.stopBgm();
         setPhaseBoth("failed");
@@ -212,6 +243,10 @@ export const useDailyExtraction = (dayKey: string) => {
     phase,
     countdown,
     code,
+    roundIndex,
+    roundCount,
+    totalArrows,
+    arrowsDone: Math.min(completedArrows + inputIndex, totalArrows),
     inputIndex,
     timeLeft,
     maxTime: DAILY_MAX_TIME,

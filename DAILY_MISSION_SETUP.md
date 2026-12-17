@@ -3,10 +3,11 @@
 Run this once in **Supabase → SQL Editor** to switch on the **Daily Mission**
 (`/#/daily`) and its separate daily leaderboard.
 
-- One random long arrow code per UTC day (12–16 arrows, no icon, no name),
-  100% deterministic from the date so every player gets the same code.
-- 18s timer that drains faster the further you get; a wrong arrow restarts the
-  code from the first arrow.
+- Three random long arrow codes per UTC day (12–16 arrows each, no icon, no
+  name), 100% deterministic from the date so every player gets the same rounds.
+- One shared 18s timer across all 3 rounds — it never resets between rounds and
+  drains faster the further you get; a wrong arrow restarts the current round's
+  code from its first arrow.
 - **One attempt per player per UTC day — no do-overs.** Both cleared and failed
   runs are recorded, and the RPC rejects a second attempt with `ALREADY_PLAYED`.
   Only cleared runs appear on the leaderboard, ordered by fastest time.
