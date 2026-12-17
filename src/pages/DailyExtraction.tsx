@@ -388,14 +388,19 @@ const DailyExtraction = () => {
 
               {/* The random code — arrows only, no icon, no name */}
               <div className="flex-1 flex flex-col items-center justify-center w-full relative overflow-hidden min-h-0 px-4">
-                <div className="flex flex-col items-center gap-5 md:gap-8 w-full max-w-3xl">
+                <div className="flex flex-col items-center gap-5 md:gap-8 w-full max-w-5xl">
                   <span className="text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-300/70">
                     Enter the extraction code
                   </span>
+                  {/* Always one single line: the arrows share the width evenly and shrink to fit. */}
                   <div
-                    className={`flex flex-wrap items-center justify-center gap-1.5 md:gap-3 w-full ${
+                    className={`grid items-center w-full gap-0.5 sm:gap-1.5 md:gap-2.5 ${
                       game.lastInputCorrect === false ? "animate-shake" : ""
                     }`}
+                    style={{
+                      gridTemplateColumns: `repeat(${codeLength}, minmax(0, 1fr))`,
+                      maxWidth: `${codeLength * 56 + (codeLength - 1) * 10}px`,
+                    }}
                   >
                     {game.code.map((dir, idx) => {
                       const done = idx < game.inputIndex;
@@ -405,10 +410,10 @@ const DailyExtraction = () => {
                           viewBox="0 0 24 24"
                           fill="currentColor"
                           aria-hidden="true"
-                          className={`w-9 h-9 md:w-14 md:h-14 shrink-0 transition-all duration-75 ${ROTATION[dir]} ${
+                          className={`block w-full h-auto aspect-square transition-all duration-75 ${ROTATION[dir]} ${
                             done
                               ? "text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)]"
-                              : "text-[#222222]"
+                              : "text-white/55"
                           }`}
                         >
                           <path d="M12 2L3 11H8V22H16V11H21L12 2Z" />
