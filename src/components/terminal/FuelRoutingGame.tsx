@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Flag, Fuel } from "lucide-react";
+import { Fuel } from "lucide-react";
 import { Direction } from "@/data/stratagems";
 import TouchControls from "@/components/TouchControls";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
@@ -204,7 +204,7 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           rules={[
             {
               value: "Hidden path",
-              label: "Redirect fuel left to right: LOCAL STORAGE to the yellow NEW TARGET",
+              label: "Redirect fuel left to right: LOCAL STORAGE square on the left to the yellow NEW TARGET square on the right",
             },
             { value: "Move the cube", label: "Arrows, WASD or the pad move it one cell" },
             {
@@ -258,103 +258,95 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         />
 
         <div className="flex-1 flex flex-col items-center justify-center min-h-0 w-full px-3">
-          <div className="w-full max-w-[600px] flex flex-col items-center">
-            {/* Terminal header like the Helldivers fuel terminal */}
-            <div className="w-full border border-white/25 border-b-0 bg-black/40 px-3 py-1.5 text-center text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-orange-200/90">
+          <div className="flex flex-col items-center">
+            <div className="mb-2 md:mb-3 text-[9px] md:text-xs font-black tracking-[0.3em] uppercase text-orange-200/90 text-center">
               Redirect fuel to new target
             </div>
 
-            <div className="w-full border border-white/25 bg-black/40 p-2 md:p-3 flex items-center justify-center gap-2 sm:gap-4">
-              <span className="w-[13vw] min-w-[46px] max-w-[96px] text-right text-[7px] sm:text-[9px] md:text-[11px] font-black tracking-widest uppercase text-white/55 leading-tight">
-                Local storage
-              </span>
-
-              <div
-                className={shake ? "animate-shake" : ""}
-                style={{ width: "min(62vw, 360px, 44vh)" }}
-              >
-                <div
-                  className={`grid gap-0.5 md:gap-1 p-1 md:p-1.5 bg-[#0a0d0d] border transition-colors ${
-                    flashing ? "border-red-400/70" : "border-white/30"
-                  }`}
-                  style={{
-                    gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-                  }}
+            <div
+              className={`flex items-stretch justify-center gap-1.5 sm:gap-3 ${
+                shake ? "animate-shake" : ""
+              }`}
+            >
+              {/* Departure label, aligned with the START square on the left edge */}
+              <div className="relative w-[12vw] min-w-[44px] max-w-[92px]">
+                <span
+                  className="absolute right-0 w-full -translate-y-1/2 text-right text-[7px] sm:text-[9px] md:text-[11px] font-black tracking-widest uppercase text-white/60 leading-tight"
+                  style={{ top: `${((puzzle.start.r + 0.5) / size) * 100}%` }}
                 >
-                  {Array.from({ length: size }, (_, r) =>
-                    Array.from({ length: size }, (_, c) => {
-                      const key = `${r},${c}`;
-                      const idx = pathIndex.get(key);
-                      const isStart = r === puzzle.start.r && c === puzzle.start.c;
-                      const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
-                      const isCube = solved ? isFinish : idx === pos;
-                      const visited = idx !== undefined && idx < pos && !solved;
-                      const onSolvedPath = solved && idx !== undefined;
-                      // On a mistake every square NOT on the hidden path flashes red.
-                      const isWrongFlash = flashing && idx === undefined;
-
-                      let cellClass =
-                        "relative aspect-square border flex items-center justify-center transition-colors duration-100 ";
-                      if (isWrongFlash) {
-                        cellClass +=
-                          "bg-red-500/85 border-red-300 shadow-[0_0_10px_rgba(239,68,68,0.9)] ";
-                      } else if (isFinish) {
-                        cellClass +=
-                          "bg-yellow-400 border-yellow-200 shadow-[0_0_12px_rgba(250,204,21,0.8)] ";
-                      } else if (onSolvedPath) {
-                        cellClass += "bg-emerald-400/70 border-emerald-200 ";
-                      } else if (visited) {
-                        cellClass += "bg-slate-200/80 border-white/70 ";
-                      } else if (isStart) {
-                        cellClass += "bg-white/[0.06] border-white/50 ";
-                      } else {
-                        cellClass += "bg-white/[0.03] border-white/25 ";
-                      }
-
-                      return (
-                        <div key={key} className={cellClass}>
-                          {isCube ? (
-                            <div
-                              className={`w-[72%] h-[72%] border-2 flex items-center justify-center ${
-                                solved
-                                  ? "bg-emerald-400 border-emerald-100 shadow-[0_0_16px_rgba(52,211,153,0.95)]"
-                                  : "bg-zinc-100 border-orange-400 shadow-[0_0_16px_rgba(251,146,60,0.95)]"
-                              }`}
-                            >
-                              <div className="w-[30%] h-[30%] bg-black/55" />
-                            </div>
-                          ) : isFinish ? (
-                            <Flag
-                              className={`w-3.5 h-3.5 md:w-5 md:h-5 ${
-                                flashing ? "text-white" : "text-black/75"
-                              }`}
-                              strokeWidth={2.75}
-                            />
-                          ) : isStart ? (
-                            <span
-                              className={`w-2.5 h-2.5 md:w-3.5 md:h-3.5 rounded-full border-2 ${
-                                flashing
-                                  ? "border-white/80"
-                                  : "border-emerald-300 bg-emerald-400/40"
-                              }`}
-                            />
-                          ) : null}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                  Local storage
+                </span>
               </div>
 
-              <span className="w-[13vw] min-w-[46px] max-w-[96px] text-left text-[7px] sm:text-[9px] md:text-[11px] font-black tracking-widest uppercase text-yellow-300/80 leading-tight">
-                New target
-              </span>
+              {/* The grid itself — tight cells, no frame or gaps */}
+              <div
+                className={`grid shrink-0 bg-[#0a0d0d] border-t border-l border-white/35 ${
+                  flashing ? "ring-1 ring-red-400/70" : ""
+                }`}
+                style={{
+                  width: "min(64vw, 380px, 46vh)",
+                  gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+                }}
+              >
+                {Array.from({ length: size }, (_, r) =>
+                  Array.from({ length: size }, (_, c) => {
+                    const key = `${r},${c}`;
+                    const idx = pathIndex.get(key);
+                    const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
+                    const isCube = solved ? isFinish : idx === pos;
+                    const visited = idx !== undefined && idx < pos && !solved;
+                    const onSolvedPath = solved && idx !== undefined;
+                    // On a mistake every square NOT on the hidden path flashes red.
+                    const isWrongFlash = flashing && idx === undefined;
+
+                    let cellClass =
+                      "relative aspect-square border-r border-b border-white/35 flex items-center justify-center transition-colors duration-100 ";
+                    if (isWrongFlash) {
+                      cellClass += "bg-red-500/85 ";
+                    } else if (isFinish) {
+                      cellClass += "bg-yellow-400 ";
+                    } else if (onSolvedPath) {
+                      cellClass += "bg-emerald-400/80 ";
+                    } else if (visited) {
+                      cellClass += "bg-slate-200/80 ";
+                    } else {
+                      cellClass += "bg-white/[0.02] ";
+                    }
+
+                    return (
+                      <div key={key} className={cellClass}>
+                        {isCube ? (
+                          <div
+                            className={`w-[76%] h-[76%] border-2 flex items-center justify-center ${
+                              solved
+                                ? "bg-emerald-400 border-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.95)]"
+                                : "bg-zinc-100 border-orange-400 shadow-[0_0_14px_rgba(251,146,60,0.95)]"
+                            }`}
+                          >
+                            <div className="w-[30%] h-[30%] bg-black/55" />
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Arrival label, aligned with the yellow NEW TARGET square on the right edge */}
+              <div className="relative w-[12vw] min-w-[44px] max-w-[92px]">
+                <span
+                  className="absolute left-0 w-full -translate-y-1/2 text-left text-[7px] sm:text-[9px] md:text-[11px] font-black tracking-widest uppercase text-yellow-300/85 leading-tight"
+                  style={{ top: `${((puzzle.finish.r + 0.5) / size) * 100}%` }}
+                >
+                  New target
+                </span>
+              </div>
             </div>
           </div>
 
           <p className="mt-3 text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center max-w-lg">
-            Local storage ● → New target ⚑ · a wrong move flashes every off-path square red for
-            1 second, then resets the cube to START
+            A wrong move flashes every off-path square red for 1 second, then resets the cube
+            to local storage
           </p>
         </div>
 
