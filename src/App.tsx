@@ -21,6 +21,7 @@ import Profile from "./pages/Profile";
 import InputSetup from "./pages/InputSetup";
 import Multiplayer from "./pages/Multiplayer";
 import DailyExtraction from "./pages/DailyExtraction";
+import TerminalArcade from "./pages/TerminalArcade";
 
 const queryClient = new QueryClient();
 
@@ -114,6 +115,7 @@ const App = () => {
               <Route path="/game" element={<Game />} />
               <Route path="/multiplayer" element={<Multiplayer />} />
               <Route path="/daily" element={<DailyExtraction />} />
+              <Route path="/terminal" element={<TerminalArcade />} />
               <Route path="/setup" element={<InputSetup />} />
               <Route path="/stats" element={<Stats />} />
               <Route path="/social" element={<Social />} />
