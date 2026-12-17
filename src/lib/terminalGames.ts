@@ -29,7 +29,7 @@ export interface FuelPuzzle {
 }
 
 export const fuelGridSize = (level: number): number =>
-  Math.min(8, 5 + Math.floor((level - 1) / 2));
+  Math.min(12, 9 + Math.floor((level - 1) / 2));
 
 const shuffle = <T,>(items: T[]): T[] => {
   const arr = [...items];

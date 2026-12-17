@@ -284,7 +284,7 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                   flashing ? "ring-1 ring-red-400/70" : ""
                 }`}
                 style={{
-                  width: "min(64vw, 380px, 46vh)",
+                  width: "min(68vw, 600px, 60vh)",
                   gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
                 }}
               >
