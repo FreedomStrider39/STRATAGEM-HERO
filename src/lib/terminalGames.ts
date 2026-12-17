@@ -2,10 +2,11 @@
  * Terminal Arcade — puzzle generators for the two Helldivers-style terminal
  * minigames added in the "Wings of Annihilation" update:
  *
- *  - Fuel Routing: a grid with a START and FINISH cell and a hidden random
- *    path between them. Move the fuel cube one cell at a time; a wrong cell
- *    flashes red for a second (all wrong cells found so far flash together)
- *    and the cube resets to START.
+ *  - Fuel Routing: a grid with a LOCAL STORAGE start cell on the left and a
+ *    yellow NEW TARGET cell on the right, linked by a hidden random path.
+ *    Move the fuel token one cell at a time; a wrong move flashes every
+ *    off-path square (and the board edge) red for a second, then resets the
+ *    token to the start.
  *  - Block Maze: an auto-scrolling grid. Yellow walls scroll down by
  *    themselves; steer the red square through the gaps and survive until the
  *    striped finish line reaches you.
@@ -31,87 +32,54 @@ export interface FuelPuzzle {
 export const fuelGridSize = (level: number): number =>
   Math.min(12, 9 + Math.floor((level - 1) / 2));
 
-const shuffle = <T,>(items: T[]): T[] => {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-};
-
 const randInt = (n: number): number => Math.floor(Math.random() * n);
 const clampIndex = (v: number, max: number): number => Math.max(0, Math.min(max - 1, v));
 
-const FUEL_DIRS: GridPos[] = [
-  { r: 1, c: 0 },
-  { r: -1, c: 0 },
-  { r: 0, c: 1 },
-  { r: 0, c: -1 },
-];
-
 /**
- * Builds a random simple path that runs LEFT TO RIGHT: START sits somewhere on
- * the left edge, FINISH somewhere on the right edge, and the hidden route
- * between them winds around the grid (always longer than the direct route).
+ * Builds a simple hidden path that runs LEFT TO RIGHT: START sits somewhere on
+ * the left edge, FINISH on the right edge. The route steps right one column at
+ * a time with small up/down jogs, so it is readable rather than a sprawling
+ * maze: no leftward detours, no crossing itself.
  */
 export function generateFuelPuzzle(level: number): FuelPuzzle {
   const size = fuelGridSize(level);
-  const start: GridPos = { r: randInt(size), c: 0 };
-  const finish: GridPos = { r: randInt(size), c: size - 1 };
-  const manhattan = Math.abs(finish.r - start.r) + (size - 1);
-  const minCells = manhattan + size;
-  const maxCells = Math.min(size * size - 2, manhattan + size * 2 + 1);
+  const startRow = randInt(size);
+  let r = startRow;
+  const path: GridPos[] = [{ r, c: 0 }];
+  let verticalSteps = 0;
 
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const visited: boolean[][] = Array.from({ length: size }, () =>
-      Array<boolean>(size).fill(false)
-    );
-    const path: GridPos[] = [{ ...start }];
-    visited[start.r][start.c] = true;
-    let budget = 18000;
-
-    const dfs = (r: number, c: number): boolean => {
-      if (budget-- <= 0) return false;
-      if (r === finish.r && c === finish.c) {
-        return path.length >= minCells && path.length <= maxCells;
+  // Step across columns 0 .. size-2, optionally jogging one row up/down first.
+  for (let c = 0; c < size - 1; c++) {
+    if (randInt(2) === 1) {
+      let dir = randInt(2) === 0 ? -1 : 1;
+      if (r + dir < 0 || r + dir >= size) dir = -dir;
+      const nr = r + dir;
+      if (nr >= 0 && nr < size) {
+        r = nr;
+        path.push({ r, c });
+        verticalSteps += 1;
       }
-      if (path.length >= maxCells) return false;
-      for (const d of shuffle(FUEL_DIRS)) {
-        const nr = r + d.r;
-        const nc = c + d.c;
-        if (nr < 0 || nc < 0 || nr >= size || nc >= size) continue;
-        if (visited[nr][nc]) continue;
-        // Prune when the remaining distance makes it impossible to stay
-        // within the maximum length.
-        const remaining = Math.abs(finish.r - nr) + Math.abs(finish.c - nc);
-        if (path.length + 1 + remaining > maxCells) continue;
-        visited[nr][nc] = true;
-        path.push({ r: nr, c: nc });
-        if (dfs(nr, nc)) return true;
-        path.pop();
-        visited[nr][nc] = false;
-        if (budget-- <= 0) return false;
-      }
-      return false;
-    };
-
-    if (dfs(start.r, start.c)) {
-      return { size, start, finish, path: path.map((p) => ({ ...p })) };
     }
+    path.push({ r, c: c + 1 });
   }
 
-  // Deterministic fallback (should virtually never be needed): straight to the
-  // finish row in the first column, then right along that row.
-  const fallback: GridPos[] = [{ r: start.r, c: 0 }];
-  if (finish.r !== start.r) {
-    const step = finish.r > start.r ? 1 : -1;
-    for (let r = start.r + step; r !== finish.r + step; r += step) {
-      fallback.push({ r, c: 0 });
-    }
+  // Finish row is near where the path arrives, so the last jog stays short.
+  let finishRow = clampIndex(r + randInt(5) - 2, size);
+  if (finishRow === r && verticalSteps < 2) {
+    finishRow = clampIndex(r + (r === 0 ? 1 : -1), size);
   }
-  for (let c = 1; c < size; c++) fallback.push({ r: finish.r, c });
-  return { size, start, finish, path: fallback };
+  while (r !== finishRow) {
+    r += finishRow > r ? 1 : -1;
+    path.push({ r, c: size - 1 });
+    verticalSteps += 1;
+  }
+
+  return {
+    size,
+    start: { r: startRow, c: 0 },
+    finish: { r: finishRow, c: size - 1 },
+    path,
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -25,6 +25,18 @@ const DIR_VECTORS: Record<Direction, { dr: number; dc: number }> = {
   R: { dr: 0, dc: 1 },
 };
 
+/** The fuel token: a cross with an arrow tip on all four ends. */
+const CrossArrows: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <rect x="10.5" y="4.5" width="3" height="15" />
+    <rect x="4.5" y="10.5" width="15" height="3" />
+    <path d="M12 0.5 L16.2 5.6 H7.8 Z" />
+    <path d="M12 23.5 L16.2 18.4 H7.8 Z" />
+    <path d="M0.5 12 L5.6 7.8 V16.2 Z" />
+    <path d="M23.5 12 L18.4 7.8 V16.2 Z" />
+  </svg>
+);
+
 /**
  * Fuel Routing — "Redirect fuel to new target". A hidden random path runs left
  * to right from LOCAL STORAGE (START) to the yellow NEW TARGET (FINISH).
@@ -239,10 +251,13 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const size = puzzle.size;
   const pathIndex = new Map<string, number>();
   puzzle.path.forEach((cell, idx) => pathIndex.set(`${cell.r},${cell.c}`, idx));
+  const tokenCell = solved
+    ? puzzle.finish
+    : puzzle.path[Math.min(pos, puzzle.path.length - 1)];
   const status = solved
     ? "Fuel redirected"
     : flashing
-      ? "Wrong path — resetting to START"
+      ? "Wrong path — resetting to local storage"
       : "Redirect fuel to the new target · wrong move reveals the path in red";
 
   return (
@@ -280,8 +295,10 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
               {/* The grid itself — tight cells, no frame or gaps */}
               <div
-                className={`grid shrink-0 bg-[#0a0d0d] border-t border-l border-white/35 ${
-                  flashing ? "ring-1 ring-red-400/70" : ""
+                className={`relative grid shrink-0 bg-[#0a0d0d] border-t border-l border-white/35 transition-shadow duration-100 ${
+                  flashing
+                    ? "ring-2 ring-red-500 shadow-[0_0_0_2px_rgba(239,68,68,0.85),0_0_45px_rgba(239,68,68,0.85)]"
+                    : ""
                 }`}
                 style={{
                   width: "min(68vw, 600px, 60vh)",
@@ -293,16 +310,15 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     const key = `${r},${c}`;
                     const idx = pathIndex.get(key);
                     const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
-                    const isCube = solved ? isFinish : idx === pos;
                     const visited = idx !== undefined && idx < pos && !solved;
                     const onSolvedPath = solved && idx !== undefined;
                     // On a mistake every square NOT on the hidden path flashes red.
                     const isWrongFlash = flashing && idx === undefined;
 
                     let cellClass =
-                      "relative aspect-square border-r border-b border-white/35 flex items-center justify-center transition-colors duration-100 ";
+                      "relative aspect-square border-r border-b border-white/35 transition-colors duration-100 ";
                     if (isWrongFlash) {
-                      cellClass += "bg-red-500/85 ";
+                      cellClass += "bg-red-500 ";
                     } else if (isFinish) {
                       cellClass += "bg-yellow-400 ";
                     } else if (onSolvedPath) {
@@ -313,22 +329,34 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       cellClass += "bg-white/[0.02] ";
                     }
 
-                    return (
-                      <div key={key} className={cellClass}>
-                        {isCube ? (
-                          <div
-                            className={`w-[76%] h-[76%] border-2 flex items-center justify-center ${
-                              solved
-                                ? "bg-emerald-400 border-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.95)]"
-                                : "bg-zinc-100 border-orange-400 shadow-[0_0_14px_rgba(251,146,60,0.95)]"
-                            }`}
-                          >
-                            <div className="w-[30%] h-[30%] bg-black/55" />
-                          </div>
-                        ) : null}
-                      </div>
-                    );
+                    return <div key={key} className={cellClass} />;
                   })
+                )}
+
+                {/* Fuel token — slides smoothly from cell to cell */}
+                <div
+                  className="pointer-events-none absolute z-30 flex items-center justify-center"
+                  style={{
+                    left: `${(tokenCell.c / size) * 100}%`,
+                    top: `${(tokenCell.r / size) * 100}%`,
+                    width: `${100 / size}%`,
+                    height: `${100 / size}%`,
+                    transition:
+                      "left 120ms cubic-bezier(0.2, 0.8, 0.2, 1), top 120ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+                  }}
+                >
+                  <CrossArrows
+                    className={`w-[78%] h-[78%] ${
+                      solved
+                        ? "text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.95)]"
+                        : "text-orange-300 drop-shadow-[0_0_8px_rgba(251,146,60,0.95)]"
+                    }`}
+                  />
+                </div>
+
+                {/* Whole-board red flash on a mistake */}
+                {flashing && (
+                  <div className="pointer-events-none absolute inset-0 z-20 bg-red-600/25 animate-pulse" />
                 )}
               </div>
 
@@ -345,8 +373,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <p className="mt-3 text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center max-w-lg">
-            A wrong move flashes every off-path square red for 1 second, then resets the cube
-            to local storage
+            A wrong move flashes every off-path square and the board red for 1 second, then
+            resets you to local storage
           </p>
         </div>
 
