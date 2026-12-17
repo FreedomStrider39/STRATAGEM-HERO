@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
-import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github, Users } from "lucide-react";
+import { Shield, FileText, LogIn, Volume2, VolumeX, Coffee, Bug, Github, Users, Play } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useMenuMusic } from "@/hooks/useMenuMusic";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,14 +105,23 @@ const Welcome = () => {
             className="h-0.5 md:h-1 w-12 md:w-32 bg-yellow-400 mb-6 md:mb-10 shadow-[0_0_15px_rgba(250,204,21,0.6)]" 
           />
 
-          <motion.div variants={itemVariants} className="flex flex-col gap-3 w-full max-w-[200px] md:max-w-xs mb-6 md:mb-10">
+          <motion.div variants={itemVariants} className="flex flex-col gap-2.5 w-full max-w-[250px] md:max-w-sm mb-6 md:mb-10">
             <Link 
-              to="/login"
+              to="/game"
               className="flex items-center justify-center gap-2 bg-yellow-400 text-black px-4 py-3 md:px-6 md:py-4 font-black text-xs md:text-lg tracking-widest hover:bg-yellow-500 transition-all shadow-[0_0_20px_rgba(250,204,21,0.4)] uppercase group"
             >
-              <LogIn size={16} className="md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" /> Sign In to Play
+              <Play size={16} className="md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" fill="currentColor" /> Play Free — No Account
             </Link>
-            <p className="flex items-center justify-center gap-1.5 text-[8px] md:text-[11px] font-black uppercase tracking-[0.18em] text-white/40 leading-none">
+            <Link
+              to="/login"
+              className="flex items-center justify-center gap-2 border border-white/15 text-white/60 px-4 py-2.5 md:py-3 text-[9px] md:text-xs font-black tracking-widest uppercase hover:text-yellow-400 hover:border-yellow-400/50 transition-colors"
+            >
+              <LogIn size={13} className="md:w-4 md:h-4" /> Sign In / Create Account
+            </Link>
+            <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.12em] text-white/35 leading-relaxed">
+              Sign in to save stats, climb leaderboards, add friends &amp; duel 1v1
+            </p>
+            <p className="mt-1 flex items-center justify-center gap-1.5 text-[8px] md:text-[11px] font-black uppercase tracking-[0.18em] text-white/40 leading-none">
               <Users size={11} className="text-yellow-400/70 md:w-3.5 md:h-3.5 shrink-0" />
               <span>{deployedLine}</span>
             </p>

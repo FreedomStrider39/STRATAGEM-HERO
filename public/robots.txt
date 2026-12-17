@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://freedomstrider39.github.io/STRATAGEM-HERO/sitemap.xml
