@@ -39,10 +39,11 @@ interface PlayerPos {
 }
 
 /**
- * Block Maze — the grid scrolls forward (downward) by itself. Yellow walls
- * roll toward the red square; steer it through the gaps. Getting hit costs 2
- * seconds. Survive until the striped finish line reaches the red square to
- * clear the level; the next scroll is faster and denser.
+ * Block Maze — the grid scrolls forward (right to left) by itself, so play
+ * runs left to right over the board. Yellow walls roll in from the right;
+ * steer the red square through the gaps. Getting hit costs 2 seconds. Survive
+ * until the striped finish line reaches the red square to clear the level;
+ * the next scroll is faster and denser.
  */
 const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const arcade = useTerminalArcade(MAZE_BEST_KEY);
@@ -147,14 +148,14 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const handleSolvedRef = useRef(handleSolved);
   handleSolvedRef.current = handleSolved;
 
-  // World shifts down one row per tick — the grid moves forward by itself.
+  // World shifts left one column per tick — the grid moves forward by itself.
   const tick = useCallback(() => {
     if (phaseRef.current !== "playing" || lockedRef.current) return;
     const world = worldRef.current;
     if (!world.length) return;
     const nextStart = startIndexRef.current + 1;
     const { row, col } = playerRef.current;
-    const cell = world[nextStart + row]?.[col];
+    const cell = world[nextStart + col]?.[row];
 
     startIndexRef.current = nextStart;
     setStartIndex(nextStart);
@@ -165,7 +166,7 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     }
     if (cell === 1) {
       // A yellow wall scrolled into the red square.
-      world[nextStart + row][col] = 0;
+      world[nextStart + col][row] = 0;
       penalizeRef.current(WALL_PENALTY_SECONDS);
       audioManager.playError();
       setFlashHit(true);
@@ -202,7 +203,7 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const nc = p.col + dc;
     if (nr < 0 || nr >= MAZE_ROWS || nc < 0 || nc >= MAZE_COLS) return;
 
-    const cell = world[startIndexRef.current + nr]?.[nc];
+    const cell = world[startIndexRef.current + nc]?.[nr];
     if (cell === 1) {
       // Walls are solid: bump with a buzz, no penalty.
       audioManager.playError();
@@ -269,7 +270,7 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           rules={[
             {
               value: "Auto-scroll",
-              label: "The grid moves forward by itself — yellow walls roll toward you",
+              label: "The grid moves forward by itself, left to right — yellow walls roll in from the right",
             },
             {
               value: "Avoid the walls",
@@ -305,13 +306,13 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   }
 
   const world = worldRef.current;
-  const remaining = Math.max(0, finishIndex - (startIndex + player.row));
+  const remaining = Math.max(0, finishIndex - (startIndex + player.col));
   const status = solved
     ? "Finish line reached"
     : hitNotice
       ? hitNotice
       : remaining <= 12
-        ? `Finish line in ${remaining} row${remaining === 1 ? "" : "s"}`
+        ? `Finish line in ${remaining} column${remaining === 1 ? "" : "s"}`
         : "Dodge the yellow walls · reach the finish line";
 
   const rows = MAZE_ROWS;
@@ -338,31 +339,31 @@ const BlockMazeGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           >
             {world.length > 0 && (
               <>
-                {/* Scrolling world: shifts down one row every tick. */}
+                {/* Scrolling world (column-major): shifts left one column every tick. */}
                 <div
-                  className="absolute left-0 top-0 w-full flex flex-col"
+                  className="absolute left-0 top-0 h-full flex flex-row"
                   style={{
-                    height: `${(world.length / rows) * 100}%`,
-                    transform: `translateY(-${(startIndex / world.length) * 100}%)`,
+                    width: `${(world.length / cols) * 100}%`,
+                    transform: `translateX(-${(startIndex / world.length) * 100}%)`,
                     transition: "transform 120ms linear",
                   }}
                 >
-                  {world.map((rowCells, r) => (
+                  {world.map((colCells, c) => (
                     <div
-                      key={r}
-                      className="flex w-full"
-                      style={{ height: `${100 / world.length}%` }}
+                      key={c}
+                      className="flex flex-col h-full"
+                      style={{ width: `${100 / world.length}%` }}
                     >
-                      {rowCells.map((cell, c) => (
+                      {colCells.map((cell, r) => (
                         <div
-                          key={c}
-                          className={`relative h-full border border-white/[0.04] ${
+                          key={r}
+                          className={`relative w-full border border-white/[0.04] ${
                             cell === 1
                               ? "bg-yellow-400 border-yellow-200/70"
                               : ""
                           }`}
                           style={{
-                            width: `${100 / cols}%`,
+                            height: `${100 / rows}%`,
                             ...(cell === 2
                               ? {
                                   backgroundImage:

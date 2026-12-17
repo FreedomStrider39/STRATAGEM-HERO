@@ -41,7 +41,7 @@ const shuffle = <T,>(items: T[]): T[] => {
 };
 
 const randInt = (n: number): number => Math.floor(Math.random() * n);
-const clampCol = (v: number, cols: number): number => Math.max(0, Math.min(cols - 1, v));
+const clampIndex = (v: number, max: number): number => Math.max(0, Math.min(max - 1, v));
 
 const FUEL_DIRS: GridPos[] = [
   { r: 1, c: 0 },
@@ -51,25 +51,24 @@ const FUEL_DIRS: GridPos[] = [
 ];
 
 /**
- * Builds a random simple path from the top-left corner to the bottom-right
- * corner. The path is guaranteed to exist and to be longer than the plain
- * diagonal-ish shortest route, so it feels like a pattern rather than a
- * straight line.
+ * Builds a random simple path that runs LEFT TO RIGHT: START sits somewhere on
+ * the left edge, FINISH somewhere on the right edge, and the hidden route
+ * between them winds around the grid (always longer than the direct route).
  */
 export function generateFuelPuzzle(level: number): FuelPuzzle {
   const size = fuelGridSize(level);
-  const start: GridPos = { r: 0, c: 0 };
-  const finish: GridPos = { r: size - 1, c: size - 1 };
-  const manhattan = (size - 1) * 2;
+  const start: GridPos = { r: randInt(size), c: 0 };
+  const finish: GridPos = { r: randInt(size), c: size - 1 };
+  const manhattan = Math.abs(finish.r - start.r) + (size - 1);
   const minCells = manhattan + size;
-  const maxCells = Math.min(size * size - 1, manhattan + size * 2 + 1);
+  const maxCells = Math.min(size * size - 2, manhattan + size * 2 + 1);
 
   for (let attempt = 0; attempt < 40; attempt++) {
     const visited: boolean[][] = Array.from({ length: size }, () =>
       Array<boolean>(size).fill(false)
     );
     const path: GridPos[] = [{ ...start }];
-    visited[0][0] = true;
+    visited[start.r][start.c] = true;
     let budget = 18000;
 
     const dfs = (r: number, c: number): boolean => {
@@ -83,11 +82,10 @@ export function generateFuelPuzzle(level: number): FuelPuzzle {
         const nc = c + d.c;
         if (nr < 0 || nc < 0 || nr >= size || nc >= size) continue;
         if (visited[nr][nc]) continue;
-        // Prune when even the shortest remaining route cannot beat the minimum
-        // or the maximum: too far from the finish, or out of room to wiggle.
+        // Prune when the remaining distance makes it impossible to stay
+        // within the maximum length.
         const remaining = Math.abs(finish.r - nr) + Math.abs(finish.c - nc);
         if (path.length + 1 + remaining > maxCells) continue;
-        if (path.length + 1 > maxCells) continue;
         visited[nr][nc] = true;
         path.push({ r: nr, c: nc });
         if (dfs(nr, nc)) return true;
@@ -98,16 +96,21 @@ export function generateFuelPuzzle(level: number): FuelPuzzle {
       return false;
     };
 
-    if (dfs(0, 0)) {
+    if (dfs(start.r, start.c)) {
       return { size, start, finish, path: path.map((p) => ({ ...p })) };
     }
   }
 
-  // Deterministic fallback (should virtually never be needed): down the left
-  // side, across the top, then down the right side.
-  const fallback: GridPos[] = [];
-  for (let r = 0; r < size; r++) fallback.push({ r, c: 0 });
-  for (let c = 1; c < size; c++) fallback.push({ r: size - 1, c });
+  // Deterministic fallback (should virtually never be needed): straight to the
+  // finish row in the first column, then right along that row.
+  const fallback: GridPos[] = [{ r: start.r, c: 0 }];
+  if (finish.r !== start.r) {
+    const step = finish.r > start.r ? 1 : -1;
+    for (let r = start.r + step; r !== finish.r + step; r += step) {
+      fallback.push({ r, c: 0 });
+    }
+  }
+  for (let c = 1; c < size; c++) fallback.push({ r: finish.r, c });
   return { size, start, finish, path: fallback };
 }
 
@@ -117,8 +120,8 @@ export function generateFuelPuzzle(level: number): FuelPuzzle {
 
 export const MAZE_COLS = 11;
 export const MAZE_ROWS = 11;
-export const MAZE_PLAYER_START_ROW = 9;
-export const MAZE_PLAYER_START_COL = 5;
+export const MAZE_PLAYER_START_ROW = 5;
+export const MAZE_PLAYER_START_COL = 2;
 
 /** 0 = floor, 1 = yellow wall, 2 = striped finish line. */
 export type MazeCell = 0 | 1 | 2;
@@ -126,6 +129,11 @@ export type MazeCell = 0 | 1 | 2;
 export interface MazeLevel {
   cols: number;
   rows: number;
+  /**
+   * Scrolling world stored column-major: world[columnIndex][rowIndex].
+   * Column 0 enters first; the world slides right-to-left so play progresses
+   * from the left side of the board toward the finish line on the right.
+   */
   world: MazeCell[][];
   finishIndex: number;
   stepMs: number;
@@ -133,58 +141,58 @@ export interface MazeLevel {
   playerCol: number;
 }
 
-/** How often the world shifts down one row — gets faster as levels rise. */
+/** How often the world shifts left one column — gets faster as levels rise. */
 export const mazeStepMs = (level: number): number =>
   Math.max(210, 500 - (level - 1) * 24);
 
 /**
- * Builds the scrolling world. Rows near the top are empty so the player has
- * time to prepare; yellow wall rows then scroll down in bands. Every band has
- * straight vertical lanes (2 lanes early, 3 from level 3) that are reachable
- * from the open row before it, with an open row separating bands. The finish
- * line spans the full width and arrives after the last band.
+ * Builds the scrolling world (left to right). The first columns are empty so
+ * the player has time to prepare; yellow wall columns then scroll in from the
+ * right in bands. Every band has straight horizontal lanes (2 lanes early, 3
+ * from level 3) that are reachable from the open column before it, with an
+ * open column separating bands. The finish line spans the full height and
+ * arrives from the right after the last band.
  */
 export function generateMazeLevel(level: number): MazeLevel {
   const cols = MAZE_COLS;
   const rows = MAZE_ROWS;
-  const emptyRow = (): MazeCell[] => Array<MazeCell>(cols).fill(0);
+  const emptyCol = (): MazeCell[] => Array<MazeCell>(rows).fill(0);
   const world: MazeCell[][] = [];
 
-  // Leading calm rows; the player stands on the last visible row, so the first
-  // wall reaches them after a few shifts.
-  const lead = rows + 2;
-  for (let i = 0; i < lead; i++) world.push(emptyRow());
+  // Leading calm columns before the first wall column scrolls in.
+  const lead = 6;
+  for (let i = 0; i < lead; i++) world.push(emptyCol());
 
   const laneCount = level <= 2 ? 2 : 3;
-  const wallRowsTarget = 5 + Math.min(6, level);
+  const wallColsTarget = 5 + Math.min(6, level);
   let built = 0;
-  while (built < wallRowsTarget) {
-    const band = Math.min(wallRowsTarget - built, 1 + randInt(2));
-    // Pick the band's lanes. The first band keeps one lane near the player's
-    // starting column so the opening is always fair.
+  while (built < wallColsTarget) {
+    const band = Math.min(wallColsTarget - built, 1 + randInt(2));
+    // Each band has persistent lane rows. The first band keeps one lane near
+    // the player's starting row so the opening is always fair.
     const lanes = new Set<number>();
     if (built === 0) {
-      lanes.add(clampCol(MAZE_PLAYER_START_COL + randInt(3) - 1, cols));
+      lanes.add(clampIndex(MAZE_PLAYER_START_ROW + randInt(3) - 1, rows));
     }
-    while (lanes.size < laneCount) lanes.add(randInt(cols));
+    while (lanes.size < laneCount) lanes.add(randInt(rows));
     for (let i = 0; i < band; i++) {
-      const row = Array<MazeCell>(cols).fill(1);
+      const column = Array<MazeCell>(rows).fill(1);
       lanes.forEach((lane) => {
-        row[lane] = 0;
+        column[lane] = 0;
       });
-      world.push(row);
+      world.push(column);
       built += 1;
     }
-    world.push(emptyRow());
+    world.push(emptyCol());
   }
 
-  // One more calm row, then the striped finish line spanning the whole width.
-  world.push(emptyRow());
+  // One more calm column, then the striped finish line spanning full height.
+  world.push(emptyCol());
   const finishIndex = world.length;
-  world.push(Array<MazeCell>(cols).fill(2));
+  world.push(Array<MazeCell>(rows).fill(2));
 
-  // Padding below the finish so the transform has rows to slide into.
-  for (let i = 0; i < rows + 2; i++) world.push(emptyRow());
+  // Padding past the finish so the transform has columns to slide into.
+  for (let i = 0; i < cols + 2; i++) world.push(emptyCol());
 
   return {
     cols,

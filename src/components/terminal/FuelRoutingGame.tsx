@@ -207,7 +207,10 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           title="Fuel Routing"
           icon={<Fuel size={30} />}
           rules={[
-            { value: "Hidden path", label: "A random fuel route links START to FINISH" },
+            {
+              value: "Hidden path",
+              label: "A random fuel route runs left to right from START on the left edge to FINISH on the right edge",
+            },
             { value: "Move the cube", label: "Arrows, WASD or the pad move it one cell" },
             {
               value: "Wrong = reset",
