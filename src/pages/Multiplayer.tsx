@@ -316,8 +316,9 @@ const Multiplayer = () => {
     };
   }, [matchHostId, matchOpponentId]);
 
-  // Report the round loss once. The server ends the duel immediately: the
-  // other player wins, so the first player to run out of time is out.
+  // Report that my timer ran out once. My score is locked in; the server then
+  // either ends the duel (opponent finished / already ahead) or lets the
+  // opponent keep playing to chase my locked score. Highest score wins.
   useEffect(() => {
     if (game.phase !== "finished") return;
     if (!matchId || matchStatus !== "playing") return;
@@ -983,6 +984,13 @@ const Multiplayer = () => {
                 </div>
 
                 <DuelProgress mine={myLocation} theirs={oppLocation} />
+
+                {oppLocked && !myFinishedAt && (
+                  <div className="px-3 py-1 bg-yellow-400/15 border border-yellow-400/40 text-[8px] md:text-[10px] font-black tracking-widest uppercase text-yellow-300 text-center">
+                    {oppName} locked in {oppScore.toLocaleString()} pts — reach{" "}
+                    {(oppScore + 1).toLocaleString()} to win
+                  </div>
+                )}
               </div>
 
               {/* Main play area — same structure as Normal mode: flex-1 column
@@ -1079,11 +1087,12 @@ const Multiplayer = () => {
                 className="w-full max-w-lg bg-white/5 border border-red-400/30 p-5 md:p-8 flex flex-col items-center gap-4 text-center"
               >
                 <Skull className="w-10 h-10 md:w-14 md:h-14 text-red-400/80" />
-                <h1 className="text-3xl md:text-5xl font-black text-red-400 italic tracking-tighter uppercase leading-none">
-                  Round Lost
+                <h1 className="text-3xl md:text-5xl font-black text-yellow-400 italic tracking-tighter uppercase leading-none">
+                  Run Locked In
                 </h1>
                 <p className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase text-white/50">
-                  You ran out of time. First player to fail a round is out.
+                  You ran out of time. Your score is safe — {oppName} keeps playing until they
+                  beat {myScore.toLocaleString()} or run out of time.
                 </p>
 
                 <div className="flex items-center gap-4 md:gap-6">
@@ -1092,7 +1101,16 @@ const Multiplayer = () => {
                       Your Score
                     </span>
                     <span className="text-xl md:text-3xl font-black text-yellow-400 italic">
-                      {game.score.toLocaleString()}
+                      {myScore.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="w-px h-8 md:h-10 bg-white/10" />
+                  <div className="flex flex-col items-center">
+                    <span className="text-[7px] md:text-[9px] font-black tracking-widest uppercase text-white/40">
+                      {oppName}
+                    </span>
+                    <span className="text-xl md:text-3xl font-black text-cyan-300 italic">
+                      {oppScore.toLocaleString()}
                     </span>
                   </div>
                   <div className="w-px h-8 md:h-10 bg-white/10" />
@@ -1109,7 +1127,7 @@ const Multiplayer = () => {
                 <div className="flex items-center gap-2 text-cyan-300 animate-pulse">
                   <Loader2 size={14} className="animate-spin" />
                   <span className="text-[9px] md:text-xs font-black tracking-[0.2em] uppercase">
-                    Resolving duel...
+                    Waiting for {oppName}...
                   </span>
                 </div>
 
@@ -1162,9 +1180,9 @@ const Multiplayer = () => {
                         Opponent forfeited
                       </p>
                     )}
-                    {outcome === "win" && myFinishedAt && (
+                    {myFinishedAt && oppFinishedAt && (
                       <p className="text-[9px] md:text-xs font-black tracking-[0.25em] uppercase text-cyan-300/80">
-                        Opponent ran out of time
+                        {outcome === "draw" ? "Scores tied" : "Highest score wins"}
                       </p>
                     )}
 
@@ -1217,7 +1235,7 @@ const Multiplayer = () => {
                     </div>
 
                     <p className="text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/35">
-                      Endless rounds · identical shared sequence · first to lose a round is out
+                      Endless rounds · identical shared sequence · highest score wins
                     </p>
                   </>
                 )}

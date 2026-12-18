@@ -28,8 +28,9 @@ export type DuelPhase = "idle" | "countdown" | "playing" | "break" | "finished";
  *
  * Endless rounds: both players receive the same shared, seeded stratagem
  * sequence. Each round has a draining timer; clearing a code adds time back.
- * When a player's timer reaches zero they lose the round — and the duel — so
- * the first player to fail is out. Normal mode is untouched.
+ * When a player's timer reaches zero their run ends and their score is locked
+ * in — the opponent keeps playing to chase it and the higher score wins the
+ * duel. Normal mode is untouched.
  */
 export const useMultiplayerGame = (options: { inputMethod?: InputMethod } = {}) => {
   const inputMethodRef = useRef<InputMethod>(options.inputMethod ?? "wasd");

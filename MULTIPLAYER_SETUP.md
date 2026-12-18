@@ -214,6 +214,10 @@ end;
 $$;
 
 -- 6. High-frequency progress ping (called after each arrow / score change).
+--    Score-decided duel: if the opponent already locked in a lower score and I
+--    just passed it, I win immediately. (clock_timestamp(), not now(): now()
+--    is the transaction start time, so two overlapping writes could commit out
+--    of timestamp order and the newer row would be dropped as stale.)
 create or replace function public.mp_update_progress(
   p_match_id uuid,
   p_score int,
@@ -249,12 +253,22 @@ begin
           host_queue_index = p_queue_index,
           host_input_index = p_input_index,
           host_mistakes = p_mistakes,
-          -- clock_timestamp(), not now(): now() is the transaction start time,
-          -- so two overlapping progress calls could commit out of timestamp
-          -- order and the newer row would be dropped as "stale" by clients.
           updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
+
+    if v_row.opponent_finished_at is not null
+       and v_row.opponent_id is not null
+       and v_row.host_score > v_row.opponent_score then
+      update public.matches
+        set status = 'completed',
+            completed_at = now(),
+            winner_id = v_row.host_id,
+            host_finished_at = now(),
+            updated_at = clock_timestamp()
+      where id = p_match_id
+      returning * into v_row;
+    end if;
   elsif v_uid = v_row.opponent_id and v_row.opponent_finished_at is null then
     update public.matches
       set opponent_score = p_score,
@@ -264,6 +278,18 @@ begin
           updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
+
+    if v_row.host_finished_at is not null
+       and v_row.opponent_score > v_row.host_score then
+      update public.matches
+        set status = 'completed',
+            completed_at = now(),
+            winner_id = v_row.opponent_id,
+            opponent_finished_at = now(),
+            updated_at = clock_timestamp()
+      where id = p_match_id
+      returning * into v_row;
+    end if;
   end if;
 
   return v_row;
@@ -383,9 +409,10 @@ begin
 end;
 $$;
 
--- 7b. Endless duels: report a round loss. The caller is out; the other player
---     wins immediately. Both finished timestamps are set so the result card
---     never reads it as a forfeit.
+-- 7b. Score-decided duels: report that my timer ran out. My score is locked;
+--     if the opponent already finished or is already ahead I win/lose right
+--     away, otherwise the opponent keeps playing to chase my locked score.
+--     When both runs end, the higher score wins (equal scores = draw).
 create or replace function public.mp_lose_duel(
   p_match_id uuid,
   p_score int,
@@ -399,6 +426,8 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_row public.matches;
+  v_is_host boolean;
+  v_my_score int := greatest(0, coalesce(p_score, 0));
   v_winner uuid;
 begin
   if v_uid is null then raise exception 'SIGN_IN_REQUIRED'; end if;
@@ -415,39 +444,71 @@ begin
     return v_row;
   end if;
 
-  v_winner := case
-    when v_uid = v_row.host_id then v_row.opponent_id
-    else v_row.host_id
-  end;
+  v_is_host := v_uid = v_row.host_id;
 
-  if v_uid = v_row.host_id then
+  if v_is_host then
     update public.matches
-      set host_score = greatest(0, coalesce(p_score, 0)),
+      set host_score = greatest(host_score, v_my_score),
           host_mistakes = greatest(0, coalesce(p_mistakes, 0)),
-          host_queue_index = greatest(0, coalesce(p_queue_index, 0)),
+          host_queue_index = greatest(host_queue_index, greatest(0, coalesce(p_queue_index, 0))),
           host_input_index = 0,
-          host_finished_at = now(),
-          opponent_finished_at = now(),
-          status = 'completed',
-          completed_at = now(),
-          winner_id = v_winner,
+          host_finished_at = coalesce(host_finished_at, clock_timestamp()),
           updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
   else
     update public.matches
-      set opponent_score = greatest(0, coalesce(p_score, 0)),
+      set opponent_score = greatest(opponent_score, v_my_score),
           opponent_mistakes = greatest(0, coalesce(p_mistakes, 0)),
-          opponent_queue_index = greatest(0, coalesce(p_queue_index, 0)),
+          opponent_queue_index = greatest(opponent_queue_index, greatest(0, coalesce(p_queue_index, 0))),
           opponent_input_index = 0,
-          opponent_finished_at = now(),
-          host_finished_at = now(),
-          status = 'completed',
+          opponent_finished_at = coalesce(opponent_finished_at, clock_timestamp()),
+          updated_at = clock_timestamp()
+    where id = p_match_id
+    returning * into v_row;
+  end if;
+
+  -- Both runs over: higher score wins, equal scores are a draw.
+  if v_row.host_finished_at is not null and v_row.opponent_finished_at is not null then
+    v_winner := case
+      when v_row.host_score > v_row.opponent_score then v_row.host_id
+      when v_row.opponent_score > v_row.host_score then v_row.opponent_id
+      else null
+    end;
+    update public.matches
+      set status = 'completed',
           completed_at = now(),
           winner_id = v_winner,
           updated_at = clock_timestamp()
     where id = p_match_id
     returning * into v_row;
+    return v_row;
+  end if;
+
+  -- Opponent still playing: if they are already ahead of my locked score they
+  -- are guaranteed a higher final score, so the duel ends right now.
+  if v_is_host then
+    if v_row.opponent_score > v_row.host_score then
+      update public.matches
+        set status = 'completed',
+            completed_at = now(),
+            winner_id = v_row.opponent_id,
+            opponent_finished_at = coalesce(opponent_finished_at, clock_timestamp()),
+            updated_at = clock_timestamp()
+      where id = p_match_id
+      returning * into v_row;
+    end if;
+  else
+    if v_row.host_score > v_row.opponent_score then
+      update public.matches
+        set status = 'completed',
+            completed_at = now(),
+            winner_id = v_row.host_id,
+            host_finished_at = coalesce(host_finished_at, clock_timestamp()),
+            updated_at = clock_timestamp()
+      where id = p_match_id
+      returning * into v_row;
+    end if;
   end if;
 
   return v_row;

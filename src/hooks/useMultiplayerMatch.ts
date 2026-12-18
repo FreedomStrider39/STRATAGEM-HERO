@@ -317,16 +317,22 @@ export const useMultiplayerMatch = (options: {
         ) {
           return;
         }
-        const { error } = await supabase.rpc("mp_update_progress", {
+        const { data, error } = await supabase.rpc("mp_update_progress", {
           p_match_id: id,
           p_score: progress.score,
           p_queue_index: progress.queueIndex,
           p_input_index: progress.inputIndex,
           p_mistakes: progress.mistakes,
         });
-        if (error) console.debug("mp progress skipped:", error.message);
+        if (error) {
+          console.debug("mp progress skipped:", error.message);
+        } else if (data) {
+          // The RPC may complete the duel when this score passes the
+          // opponent's locked score — apply the returned row immediately.
+          applyRow(data);
+        }
       });
-  }, []);
+  }, [applyRow]);
 
   const pushTime = useCallback((id: string, timeLeft: number) => {
     if (timeUnsupportedRef.current) return;
