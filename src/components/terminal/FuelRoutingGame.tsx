@@ -215,8 +215,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           icon={<Fuel size={30} />}
           rules={[
             {
-              value: "Follow the path",
-              label: "White square = next step · grey = the step after · left to right from LOCAL STORAGE to the yellow NEW TARGET",
+              value: "Hidden route",
+              label: "Find the path left to right from the LOCAL STORAGE square to the yellow NEW TARGET square",
             },
             { value: "Move the token", label: "Arrows, WASD or the pad move it one cell" },
             {
@@ -259,7 +259,7 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     ? "Fuel redirected"
     : flashing
       ? "Wrong move — resetting to local storage"
-      : "Redirect fuel to the new target · follow the white then grey square";
+      : "Redirect fuel to the new target · find the hidden route";
 
   return (
     <ArcadeFrame>
@@ -312,11 +312,6 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     const idx = pathIndex.get(key);
                     const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
                     const onSolvedPath = solved && idx !== undefined;
-                    // Always shows two squares ahead: the immediate next step
-                    // in white and the step after it in grey (shifting as the
-                    // token moves).
-                    const isNextStep = !solved && idx !== undefined && idx === pos + 1;
-                    const isSecondStep = !solved && idx !== undefined && idx === pos + 2;
 
                     let cellClass =
                       "relative aspect-square border-r border-b border-white/35 transition-colors duration-100 ";
@@ -327,10 +322,6 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       cellClass += "bg-yellow-400 ";
                     } else if (onSolvedPath) {
                       cellClass += "bg-emerald-400/80 ";
-                    } else if (isNextStep) {
-                      cellClass += "bg-white ";
-                    } else if (isSecondStep) {
-                      cellClass += "bg-zinc-400 ";
                     } else {
                       cellClass += "bg-white/[0.02] ";
                     }
@@ -379,8 +370,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <p className="mt-3 text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center max-w-lg">
-            White = next step · grey = step after · a wrong move flashes the whole grid red for
-            1 second, then resets you to local storage
+            A wrong move flashes the whole grid red for 1 second, then resets you to local
+            storage
           </p>
         </div>
 
