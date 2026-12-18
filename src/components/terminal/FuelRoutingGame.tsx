@@ -215,13 +215,13 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           icon={<Fuel size={30} />}
           rules={[
             {
-              value: "Hidden path",
-              label: "Redirect fuel left to right: LOCAL STORAGE square on the left to the yellow NEW TARGET square on the right",
+              value: "Follow the path",
+              label: "White square = next step, grey = the step after · left to right from LOCAL STORAGE to the yellow NEW TARGET",
             },
-            { value: "Move the cube", label: "Arrows, WASD or the pad move it one cell" },
+            { value: "Move the token", label: "Arrows, WASD or the pad move it one cell" },
             {
               value: "Wrong = reset",
-              label: "Wrong move: every square off the path flashes red for 1s, then back to START",
+              label: "Wrong move: the whole grid flashes red for 1s, then back to LOCAL STORAGE",
             },
           ]}
           best={arcade.best}
@@ -257,8 +257,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const status = solved
     ? "Fuel redirected"
     : flashing
-      ? "Wrong path — resetting to local storage"
-      : "Redirect fuel to the new target · wrong move reveals the path in red";
+      ? "Wrong move — resetting to local storage"
+      : "Redirect fuel to the new target · follow the white then grey square";
 
   return (
     <ArcadeFrame>
@@ -311,29 +311,25 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     const idx = pathIndex.get(key);
                     const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
                     const onSolvedPath = solved && idx !== undefined;
-                    // Trail fades with distance behind the token: 1 = white,
-                    // 2 = light grey, 3 = mid grey, 4+ = dark grey.
-                    const trailDistance =
-                      !solved && idx !== undefined && idx < pos ? pos - idx : 0;
-                    // On a mistake every square NOT on the hidden path flashes red.
-                    const isWrongFlash = flashing && idx === undefined;
+                    // Instead of a trail behind, the game shows the next two
+                    // squares ahead: the immediate next step in white, the one
+                    // after it in grey. It shifts as the token moves.
+                    const isNextStep = !solved && idx !== undefined && idx === pos + 1;
+                    const isSecondStep = !solved && idx !== undefined && idx === pos + 2;
 
                     let cellClass =
                       "relative aspect-square border-r border-b border-white/35 transition-colors duration-100 ";
-                    if (isWrongFlash) {
+                    if (flashing) {
+                      // A mistake flashes the WHOLE grid red — even the path.
                       cellClass += "bg-red-500 ";
                     } else if (isFinish) {
                       cellClass += "bg-yellow-400 ";
                     } else if (onSolvedPath) {
                       cellClass += "bg-emerald-400/80 ";
-                    } else if (trailDistance === 1) {
+                    } else if (isNextStep) {
                       cellClass += "bg-white ";
-                    } else if (trailDistance === 2) {
+                    } else if (isSecondStep) {
                       cellClass += "bg-zinc-400 ";
-                    } else if (trailDistance === 3) {
-                      cellClass += "bg-zinc-600 ";
-                    } else if (trailDistance >= 4) {
-                      cellClass += "bg-zinc-700/60 ";
                     } else {
                       cellClass += "bg-white/[0.02] ";
                     }
@@ -382,8 +378,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <p className="mt-3 text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center max-w-lg">
-            A wrong move flashes every off-path square and the board red for 1 second, then
-            resets you to local storage
+            White = next step · grey = step after · a wrong move flashes the whole grid red for
+            1 second, then resets you to local storage
           </p>
         </div>
 

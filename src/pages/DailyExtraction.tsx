@@ -34,7 +34,7 @@ import {
   submitDailyMission,
   utcDayKey,
 } from "@/lib/dailyExtraction";
-import { appUrl, shareOrCopy } from "@/lib/share";
+import { appUrl, shareResultScreenshot } from "@/lib/share";
 
 const ROTATION: Record<Direction, string> = {
   U: "rotate-0",
@@ -72,6 +72,7 @@ const DailyExtraction = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<"setup" | "offline" | null>(null);
   const submitKeyRef = useRef<string | null>(null);
+  const resultShotRef = useRef<HTMLDivElement>(null);
 
   // Keep the date fresh if the page stays open across UTC midnight.
   useEffect(() => {
@@ -251,12 +252,16 @@ const DailyExtraction = () => {
     const text = `I cleared today's ${game.roundCount}-round Stratagem Hero 2 Daily Mission in ${formatDailyTime(
       resultTimeMs
     )} — beat my time:`;
-    const res = await shareOrCopy({
+    const res = await shareResultScreenshot({
+      node: resultShotRef.current,
+      fileName: "stratagem-hero-daily-mission.png",
       title: "Stratagem Hero 2 — Daily Mission",
       text,
       url: `${appUrl()}#/daily`,
     });
-    if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
+    if (res === "shared") toast.success("RESULT SHARED");
+    else if (res === "downloaded") toast.success("SCREENSHOT SAVED — SHARE IT ANYWHERE");
+    else if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
     else if (res === "failed") toast.error("COULD NOT SHARE");
   };
 
@@ -490,6 +495,7 @@ const DailyExtraction = () => {
               {/* INTRO (not played yet today) */}
               {showResult ? (
                 <motion.div
+                  ref={resultShotRef}
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="w-full max-w-2xl flex flex-col items-center text-center"

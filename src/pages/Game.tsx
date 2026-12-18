@@ -23,7 +23,7 @@ import {
   recordRunScore,
 } from "@/lib/ranks";
 import { audioManager } from "@/utils/audio";
-import { appUrl, shareOrCopy } from "@/lib/share";
+import { appUrl, shareResultScreenshot } from "@/lib/share";
 
 const LOCAL_BEST_KEY = "stratagemHeroPersonalBest";
 
@@ -84,6 +84,7 @@ const Game = () => {
   const bestBeforeRunRef = useRef(0);
   const lifetimeBeforeRunRef = useRef(0);
   const lifetimeRecordedRef = useRef(false);
+  const resultShotRef = useRef<HTMLDivElement>(null);
 
   // Mode picker: press any key on idle opens this instead of starting straight away.
   const [modePickerOpen, setModePickerOpen] = useState(false);
@@ -347,8 +348,16 @@ const Game = () => {
   const handleShareResult = async () => {
     const rankName = getRank(lifetimeScore);
     const text = `I scored ${stats.totalScore.toLocaleString()} pts (${rankName}, round ${level}) in Stratagem Hero 2 — beat me:`;
-    const res = await shareOrCopy({ title: "Stratagem Hero 2", text, url: appUrl() });
-    if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
+    const res = await shareResultScreenshot({
+      node: resultShotRef.current,
+      fileName: `stratagem-hero-2-${stats.totalScore}-pts.png`,
+      title: "Stratagem Hero 2",
+      text,
+      url: appUrl(),
+    });
+    if (res === "shared") toast.success("RESULT SHARED");
+    else if (res === "downloaded") toast.success("SCREENSHOT SAVED — SHARE IT ANYWHERE");
+    else if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
     else if (res === "failed") toast.error("COULD NOT SHARE — COPY THE LINK MANUALLY");
   };
 
@@ -481,8 +490,9 @@ const Game = () => {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="absolute inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-6 md:p-12 overflow-y-auto"
+                  className="absolute inset-0 bg-black/95 z-[100] overflow-y-auto overscroll-contain"
                 >
+                  <div className="min-h-full w-full flex flex-col items-center justify-center px-5 py-10 md:px-10 md:py-12">
                   <h2 className="text-4xl md:text-6xl font-black text-yellow-400 mb-8 md:mb-12 italic tracking-tighter text-glow-yellow leading-none uppercase">
                     Select Mode
                   </h2>
@@ -583,6 +593,7 @@ const Game = () => {
                   <p className="mt-8 md:mt-12 text-white/30 text-[10px] md:text-xs font-black tracking-widest uppercase">
                     Esc to go back
                   </p>
+                  </div>
                 </motion.div>
               )}
               </>
@@ -721,7 +732,10 @@ const Game = () => {
                 animate={{ opacity: 1, scale: 1 }}
                 className="w-full h-full z-10 px-4 md:px-8 py-6 md:py-10 overflow-y-auto no-scrollbar flex flex-col items-center"
               >
-                <div className="w-full max-w-4xl flex-1 flex flex-col items-center justify-between gap-5 md:gap-6">
+                <div
+                  ref={resultShotRef}
+                  className="w-full max-w-4xl flex-1 flex flex-col items-center justify-between gap-5 md:gap-6"
+                >
                   <div className="flex flex-col items-center gap-3 md:gap-4">
                     {promotedTo && (
                       <motion.div

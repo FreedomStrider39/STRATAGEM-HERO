@@ -4,9 +4,9 @@
  *
  *  - Fuel Routing: a grid with a LOCAL STORAGE start cell on the left and a
  *    yellow NEW TARGET cell on the right, linked by a hidden random path.
- *    Move the fuel token one cell at a time; a wrong move flashes every
- *    off-path square (and the board edge) red for a second, then resets the
- *    token to the start.
+ *    Move the fuel token one cell at a time; the next square ahead is shown
+ *    white and the one after that grey. A wrong move flashes the whole grid
+ *    red for a second, then resets the token to the start.
  *  - Block Maze: an auto-scrolling grid. Yellow walls scroll down by
  *    themselves; steer the red square through the gaps and survive until the
  *    striped finish line reaches you.

@@ -39,7 +39,7 @@ import StratagemDisplay from "@/components/StratagemDisplay";
 import TouchControls from "@/components/TouchControls";
 import OpponentPov, { DuelProgress } from "@/components/OpponentPov";
 import LoadingScreen from "@/components/LoadingScreen";
-import { appUrl, copyTextToClipboard, shareOrCopy } from "@/lib/share";
+import { appUrl, copyTextToClipboard, shareOrCopy, shareResultScreenshot } from "@/lib/share";
 
 const Multiplayer = () => {
   const navigate = useNavigate();
@@ -48,6 +48,7 @@ const Multiplayer = () => {
 
   // Captured once on mount so clearing the URL later cannot cancel a restore.
   const initialMatchIdRef = useRef<string | null>(searchParams.get("match"));
+  const resultShotRef = useRef<HTMLDivElement>(null);
 
   const [profileName, setProfileName] = useState<string | null>(null);
   const [inputMethod, setInputMethod] = useState<InputMethod>("wasd");
@@ -505,12 +506,16 @@ const Multiplayer = () => {
           ? `I lost to ${oppName} ${myScore.toLocaleString()}–${oppScore.toLocaleString()}`
           : `I drew ${oppName} ${myScore.toLocaleString()}–${oppScore.toLocaleString()}`;
     const text = `${resultLine} in a Stratagem Hero 2 duel — beat me:`;
-    const res = await shareOrCopy({
+    const res = await shareResultScreenshot({
+      node: resultShotRef.current,
+      fileName: "stratagem-hero-duel-result.png",
       title: "Stratagem Hero 2 — 1v1 Duel",
       text,
       url: `${appUrl()}#/multiplayer`,
     });
-    if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
+    if (res === "shared") toast.success("RESULT SHARED");
+    else if (res === "downloaded") toast.success("SCREENSHOT SAVED — SHARE IT ANYWHERE");
+    else if (res === "copied") toast.success("RESULT COPIED — SHARE IT ANYWHERE");
     else if (res === "failed") toast.error("COULD NOT SHARE");
   };
 
@@ -1124,6 +1129,7 @@ const Multiplayer = () => {
           {match && matchStatus === "completed" && (
             <div className="w-full h-full page-scroll flex flex-col items-center justify-center p-4 md:p-6">
               <motion.div
+                ref={resultShotRef}
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="w-full max-w-lg bg-white/5 border border-white/10 p-5 md:p-8 flex flex-col items-center gap-4 md:gap-5 text-center"

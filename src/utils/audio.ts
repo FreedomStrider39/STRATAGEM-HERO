@@ -260,7 +260,14 @@ class AudioManager {
 
   playSuccess() {
     const names = ["success1", "success2", "success3"];
-    this.playSound(names[this.successIndex]);
+    const chosen = names[this.successIndex];
+    // Never let two success jingles play over each other (e.g. a fast round
+    // clear right after a disruptor kill, or a promotion fanfare after the
+    // round-end fanfare). Stop the other variants first.
+    for (const name of names) {
+      if (name !== chosen) this.stopSound(name);
+    }
+    this.playSound(chosen);
     this.successIndex = (this.successIndex + 1) % names.length;
   }
 

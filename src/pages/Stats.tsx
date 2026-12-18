@@ -36,7 +36,11 @@ const Stats = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [scope, setScope] = useState<Scope>("global");
+  // Multiplayer results are private: that board only exists for you + friends,
+  // so opening it directly lands on the Friends scope.
+  const [scope, setScope] = useState<Scope>(
+    searchParams.get("board") === "mp" ? "friends" : "global"
+  );
   const [board, setBoard] = useState<Board>(
     searchParams.get("board") === "mp" ? "mp" : "solo"
   );
@@ -97,18 +101,15 @@ const Stats = () => {
     );
   };
 
-  const loadMp = async (nextScope: Scope) => {
-    if (nextScope === "friends") {
-      if (!user) {
-        setMpEntries([]);
-        return;
-      }
-      const friendIds = await fetchFriendIds(user.id);
-      const rows = await fetchMpLeaderboard([user.id, ...friendIds], 50);
-      setMpEntries(rows);
+  const loadMp = async (_nextScope: Scope) => {
+    // Multiplayer stats are private — never load the global MP board, only
+    // the signed-in player's friends board.
+    if (!user) {
+      setMpEntries([]);
       return;
     }
-    const rows = await fetchMpLeaderboard(null, 50);
+    const friendIds = await fetchFriendIds(user.id);
+    const rows = await fetchMpLeaderboard([user.id, ...friendIds], 50);
     setMpEntries(rows);
   };
 
@@ -139,7 +140,13 @@ const Stats = () => {
   };
 
   useEffect(() => {
-    if (!authLoading) void fetchLeaderboard();
+    if (authLoading) return;
+    // Multiplayer board is friends-only.
+    if (board === "mp" && scope === "global") {
+      setScope("friends");
+      return;
+    }
+    void fetchLeaderboard();
   }, [scope, board, authLoading]);
 
   const heading = `${scope === "friends" ? "FRIENDS" : "GLOBAL"} · ${
@@ -192,7 +199,10 @@ const Stats = () => {
         {/* Scope toggle: Global board or your Friends board */}
         <div className="flex gap-2 mb-3">
           <button
-            onClick={() => setScope("global")}
+            onClick={() => {
+              setScope("global");
+              if (board === "mp") setBoard("solo");
+            }}
             aria-pressed={scope === "global"}
             className={`flex items-center gap-2 px-5 py-2.5 text-[10px] md:text-xs font-black tracking-widest uppercase border transition-colors ${
               scope === "global"
@@ -229,8 +239,12 @@ const Stats = () => {
             <Trophy size={13} /> Solo
           </button>
           <button
-            onClick={() => setBoard("mp")}
+            onClick={() => {
+              setBoard("mp");
+              setScope("friends");
+            }}
             aria-pressed={board === "mp"}
+            title="Private — visible to you and your friends only"
             className={`flex items-center gap-2 px-4 py-2 text-[9px] md:text-[11px] font-black tracking-widest uppercase border transition-colors ${
               board === "mp"
                 ? "bg-white/15 text-yellow-400 border-yellow-400/60"
@@ -244,7 +258,7 @@ const Stats = () => {
         <p className="text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 mb-4 -mt-2">
           {board === "solo"
             ? "Ranked by high score · rank badges use career points"
-            : "Ranked by wins → win rate → duel points · forfeits count as wins/losses"}
+            : "Private · only you and your friends can see this board · ranked by victories → accuracy → duel points"}
         </p>
 
         {scope === "friends" && !user ? (
@@ -356,9 +370,9 @@ const Stats = () => {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-white/40 font-bold">
-                        W {entry.wins} · L {entry.losses}
-                        {entry.draws > 0 ? ` · D ${entry.draws}` : ""} · {entry.points_for.toLocaleString()} PTS
+                      <span className="text-[10px] text-white/40 font-bold uppercase">
+                        Victories {entry.wins} · Losses {entry.losses}
+                        {entry.draws > 0 ? ` · Draws ${entry.draws}` : ""}
                       </span>
                     </div>
                   </div>
@@ -366,7 +380,7 @@ const Stats = () => {
                     <span className="text-yellow-400 font-black text-lg md:text-2xl italic tracking-tighter text-glow-yellow">
                       {winRate}%
                     </span>
-                    <span className="text-[8px] text-white/20 font-bold">WIN RATE</span>
+                    <span className="text-[8px] text-white/20 font-bold uppercase">Accuracy</span>
                   </div>
                 </motion.div>
               );
