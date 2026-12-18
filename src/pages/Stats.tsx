@@ -238,21 +238,21 @@ const Stats = () => {
           >
             <Trophy size={13} /> Solo
           </button>
-          <button
-            onClick={() => {
-              setBoard("mp");
-              setScope("friends");
-            }}
-            aria-pressed={board === "mp"}
-            title="Private — visible to you and your friends only"
-            className={`flex items-center gap-2 px-4 py-2 text-[9px] md:text-[11px] font-black tracking-widest uppercase border transition-colors ${
-              board === "mp"
-                ? "bg-white/15 text-yellow-400 border-yellow-400/60"
-                : "text-white/35 border-white/10 hover:text-yellow-400 hover:border-yellow-400/40"
-            }`}
-          >
-            <Zap size={13} /> Multiplayer
-          </button>
+          {/* Multiplayer stats are private: the tab only exists on the Friends board. */}
+          {scope === "friends" && (
+            <button
+              onClick={() => setBoard("mp")}
+              aria-pressed={board === "mp"}
+              title="Private — visible to you and your friends only"
+              className={`flex items-center gap-2 px-4 py-2 text-[9px] md:text-[11px] font-black tracking-widest uppercase border transition-colors ${
+                board === "mp"
+                  ? "bg-white/15 text-yellow-400 border-yellow-400/60"
+                  : "text-white/35 border-white/10 hover:text-yellow-400 hover:border-yellow-400/40"
+              }`}
+            >
+              <Zap size={13} /> Multiplayer
+            </button>
+          )}
         </div>
 
         <p className="text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 mb-4 -mt-2">
