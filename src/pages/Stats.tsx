@@ -149,9 +149,9 @@ const Stats = () => {
     void fetchLeaderboard();
   }, [scope, board, authLoading]);
 
-  const heading = `${scope === "friends" ? "FRIENDS" : "GLOBAL"} · ${
-    board === "mp" ? "MULTIPLAYER" : "SOLO"
-  }`;
+  // Global is just "GLOBAL" (no category tabs); Friends has Solo | Multiplayer.
+  const heading =
+    scope === "global" ? "GLOBAL" : `FRIENDS · ${board === "mp" ? "MULTIPLAYER" : "SOLO"}`;
 
   return (
     <div className="page-scroll bg-[#0a0c0c] text-white p-4 md:p-12 crt-screen">
@@ -225,21 +225,22 @@ const Stats = () => {
           </button>
         </div>
 
-        {/* Category tabs inside the selected board: Solo or Multiplayer */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          <button
-            onClick={() => setBoard("solo")}
-            aria-pressed={board === "solo"}
-            className={`flex items-center gap-2 px-4 py-2 text-[9px] md:text-[11px] font-black tracking-widest uppercase border transition-colors ${
-              board === "solo"
-                ? "bg-white/15 text-yellow-400 border-yellow-400/60"
-                : "text-white/35 border-white/10 hover:text-yellow-400 hover:border-yellow-400/40"
-            }`}
-          >
-            <Trophy size={13} /> Solo
-          </button>
-          {/* Multiplayer stats are private: the tab only exists on the Friends board. */}
-          {scope === "friends" && (
+        {/* Category tabs only exist on the private Friends board: Solo or Multiplayer.
+            Global is just the public Solo leaderboard. */}
+        {scope === "friends" && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            <button
+              onClick={() => setBoard("solo")}
+              aria-pressed={board === "solo"}
+              className={`flex items-center gap-2 px-4 py-2 text-[9px] md:text-[11px] font-black tracking-widest uppercase border transition-colors ${
+                board === "solo"
+                  ? "bg-white/15 text-yellow-400 border-yellow-400/60"
+                  : "text-white/35 border-white/10 hover:text-yellow-400 hover:border-yellow-400/40"
+              }`}
+            >
+              <Trophy size={13} /> Solo
+            </button>
+            {/* Multiplayer stats are private: this tab only exists on the Friends board. */}
             <button
               onClick={() => setBoard("mp")}
               aria-pressed={board === "mp"}
@@ -252,8 +253,8 @@ const Stats = () => {
             >
               <Zap size={13} /> Multiplayer
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <p className="text-[8px] md:text-[10px] font-bold tracking-widest uppercase text-white/30 mb-4 -mt-2">
           {board === "solo"
