@@ -216,7 +216,7 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           rules={[
             {
               value: "Follow the path",
-              label: "White square = next step, grey = the step after · left to right from LOCAL STORAGE to the yellow NEW TARGET",
+              label: "White square = next step · grey appears only when the route turns · left to right from LOCAL STORAGE to the yellow NEW TARGET",
             },
             { value: "Move the token", label: "Arrows, WASD or the pad move it one cell" },
             {
@@ -254,11 +254,26 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const tokenCell = solved
     ? puzzle.finish
     : puzzle.path[Math.min(pos, puzzle.path.length - 1)];
+  // Hint rule: the next square is always shown white. A second (grey) square
+  // is only revealed when the route TURNS at the next square; if the route
+  // keeps going straight, only the single white square is shown.
+  const pathAfterNext = puzzle.path[pos + 2];
+  const turnsAtNext = (() => {
+    if (solved || !pathAfterNext) return false;
+    const cur = puzzle.path[pos];
+    const next = puzzle.path[pos + 1];
+    if (!cur || !next) return false;
+    const d1r = next.r - cur.r;
+    const d1c = next.c - cur.c;
+    const d2r = pathAfterNext.r - next.r;
+    const d2c = pathAfterNext.c - next.c;
+    return d1r !== d2r || d1c !== d2c;
+  })();
   const status = solved
     ? "Fuel redirected"
     : flashing
       ? "Wrong move — resetting to local storage"
-      : "Redirect fuel to the new target · follow the white then grey square";
+      : "Redirect fuel to the new target · follow the white square";
 
   return (
     <ArcadeFrame>
@@ -311,11 +326,15 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     const idx = pathIndex.get(key);
                     const isFinish = r === puzzle.finish.r && c === puzzle.finish.c;
                     const onSolvedPath = solved && idx !== undefined;
-                    // Instead of a trail behind, the game shows the next two
-                    // squares ahead: the immediate next step in white, the one
-                    // after it in grey. It shifts as the token moves.
+                    // White = the immediate next step. Grey = the square after
+                    // it, shown only when the route turns at the next square
+                    // (going straight shows just the single white square).
                     const isNextStep = !solved && idx !== undefined && idx === pos + 1;
-                    const isSecondStep = !solved && idx !== undefined && idx === pos + 2;
+                    const isSecondStep =
+                      !solved &&
+                      turnsAtNext &&
+                      idx !== undefined &&
+                      idx === pos + 2;
 
                     let cellClass =
                       "relative aspect-square border-r border-b border-white/35 transition-colors duration-100 ";
@@ -378,8 +397,8 @@ const FuelRoutingGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <p className="mt-3 text-[8px] md:text-[11px] font-bold tracking-[0.2em] uppercase text-white/35 leading-relaxed text-center max-w-lg">
-            White = next step · grey = step after · a wrong move flashes the whole grid red for
-            1 second, then resets you to local storage
+            White = next step · grey only when the route turns · a wrong move flashes the whole
+            grid red for 1 second, then resets you to local storage
           </p>
         </div>
 
