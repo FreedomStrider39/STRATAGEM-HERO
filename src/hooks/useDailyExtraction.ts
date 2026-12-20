@@ -5,18 +5,20 @@ import {
   DAILY_MAX_TIME,
   DAILY_START_TIME,
   dailyDrainRate,
+  dailyRoundPoints,
   getDailyCodes,
 } from "@/lib/dailyExtraction";
 
 export type DailyPhase = "idle" | "countdown" | "playing" | "finished" | "failed";
 
 /**
- * Gameplay loop for the Daily Mission: 3 rounds of long random arrow codes
- * (12–16 arrows each), 18s on the clock shared across every round — it never
- * resets between rounds — and a drain that speeds up as overall progress fills.
- * A wrong arrow restarts the current round's code from its first arrow.
- * Clearing all rounds ends in "finished" with the total elapsed ms; the timer
- * hitting 0 ends in "failed".
+ * Gameplay loop for the Daily Mission: 2 rounds of long random arrow codes
+ * (same length for both rounds, 12–16 arrows), 18s on the clock shared across
+ * every round — it never resets between rounds — and a drain that speeds up as
+ * overall progress fills. A wrong arrow restarts the current round's code and
+ * adds an error. Clearing a round awards points (arrows + speed − errors);
+ * clearing all rounds ends in "finished", the timer hitting 0 ends in "failed"
+ * — both are recorded and ranked on the daily leaderboard.
  */
 export const useDailyExtraction = (dayKey: string) => {
   const [codes, setCodes] = useState<Direction[][]>(() => getDailyCodes(dayKey));
@@ -43,6 +45,16 @@ export const useDailyExtraction = (dayKey: string) => {
   const [lastInputCorrect, setLastInputCorrect] = useState<boolean | null>(null);
   const [resultMs, setResultMs] = useState(0);
   const [arrowsEntered, setArrowsEntered] = useState(0);
+
+  // Scoring: points + errors + rounds cleared (ranked on the leaderboard).
+  const [points, setPoints] = useState(0);
+  const pointsRef = useRef(0);
+  const [errors, setErrors] = useState(0);
+  const errorsRef = useRef(0);
+  const roundErrorsRef = useRef(0);
+  const [roundsCleared, setRoundsCleared] = useState(0);
+  const roundsClearedRef = useRef(0);
+  const roundStartRef = useRef(0);
 
   const elapsedRef = useRef(0);
   const lastTickRef = useRef(0);
@@ -84,6 +96,14 @@ export const useDailyExtraction = (dayKey: string) => {
     setResultMs(0);
     setArrowsEntered(0);
     elapsedRef.current = 0;
+    pointsRef.current = 0;
+    setPoints(0);
+    errorsRef.current = 0;
+    setErrors(0);
+    roundErrorsRef.current = 0;
+    roundsClearedRef.current = 0;
+    setRoundsCleared(0);
+    roundStartRef.current = Date.now();
   }, []);
 
   const loadCodes = useCallback((key: string) => {
@@ -126,6 +146,7 @@ export const useDailyExtraction = (dayKey: string) => {
       }
       setCountdown(0);
       resetRunState();
+      roundStartRef.current = Date.now();
       lastTickRef.current = Date.now();
       setPhaseBoth("playing");
       audioManager.playStart();
@@ -159,10 +180,21 @@ export const useDailyExtraction = (dayKey: string) => {
           audioManager.playHit();
           return;
         }
-        // Current round cleared.
+
+        // Current round cleared: award its points, then move on (the shared
+        // timer keeps running untouched).
+        const now = Date.now();
+        const timeTaken = Math.max(0, now - roundStartRef.current);
+        const gained = dailyRoundPoints(seq.length, timeTaken, roundErrorsRef.current);
+        pointsRef.current += gained;
+        setPoints(pointsRef.current);
+        roundsClearedRef.current += 1;
+        setRoundsCleared(roundsClearedRef.current);
+        roundErrorsRef.current = 0;
+        roundStartRef.current = now;
+
         const isLastRound = roundIndexRef.current + 1 >= allCodes.length;
         if (!isLastRound) {
-          // Advance to the next round; the timer keeps running untouched.
           const doneAll = completedArrowsRef.current + seq.length;
           completedArrowsRef.current = doneAll;
           setCompletedArrows(doneAll);
@@ -174,7 +206,7 @@ export const useDailyExtraction = (dayKey: string) => {
           audioManager.playCorrect();
           return;
         }
-        // Final round cleared: mission complete.
+        // Final round cleared: all rounds done.
         const total = totalArrowsRef.current;
         completedArrowsRef.current = total;
         setCompletedArrows(total);
@@ -191,7 +223,10 @@ export const useDailyExtraction = (dayKey: string) => {
         return;
       }
 
-      // Wrong arrow: restart only the current round's code from its first arrow.
+      // Wrong arrow: counts as an error and restarts the current round's code.
+      roundErrorsRef.current += 1;
+      errorsRef.current += 1;
+      setErrors(errorsRef.current);
       audioManager.playError();
       inputIndexRef.current = 0;
       setInputIndex(0);
@@ -220,6 +255,7 @@ export const useDailyExtraction = (dayKey: string) => {
         timeLeftRef.current = 0;
         setTimeLeft(0);
         setArrowsEntered(completedArrowsRef.current + inputIndexRef.current);
+        setResultMs(Math.max(1, Math.round(elapsedRef.current * 1000)));
         audioManager.playFailure();
         audioManager.stopBgm();
         setPhaseBoth("failed");
@@ -253,6 +289,9 @@ export const useDailyExtraction = (dayKey: string) => {
     lastInputCorrect,
     resultMs,
     arrowsEntered,
+    points,
+    errors,
+    roundsCleared,
     start,
     cancel,
     handleInput,

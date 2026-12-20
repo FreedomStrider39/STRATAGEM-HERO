@@ -88,6 +88,9 @@ const Game = () => {
 
   // Mode picker: press any key on idle opens this instead of starting straight away.
   const [modePickerOpen, setModePickerOpen] = useState(false);
+  // Brief input lock after opening so the tap/click that opened the picker on a
+  // phone cannot ghost-click a mode button in the same gesture.
+  const modePickerUnlockAtRef = useRef(0);
 
   const fetchUserData = async () => {
     const localBest = readLocalBest();
@@ -321,6 +324,8 @@ const Game = () => {
       if (target.closest('a') || target.closest('button') || target.closest('input')) return;
 
       if (gameState === "idle") {
+        if (modePickerOpen) return;
+        modePickerUnlockAtRef.current = Date.now() + 900;
         setModePickerOpen(true);
       } else if (gameState === "gameover") {
         startGame();
@@ -500,6 +505,7 @@ const Game = () => {
                     {/* NORMAL */}
                     <button
                       onClick={() => {
+                        if (Date.now() < modePickerUnlockAtRef.current) return;
                         setModePickerOpen(false);
                         startGame();
                       }}
@@ -536,6 +542,7 @@ const Game = () => {
                     {/* MULTIPLAYER */}
                     <button
                       onClick={() => {
+                        if (Date.now() < modePickerUnlockAtRef.current) return;
                         setModePickerOpen(false);
                         navigate("/multiplayer");
                       }}
@@ -555,6 +562,7 @@ const Game = () => {
                     {/* DAILY MISSION */}
                     <button
                       onClick={() => {
+                        if (Date.now() < modePickerUnlockAtRef.current) return;
                         setModePickerOpen(false);
                         navigate("/daily");
                       }}
@@ -567,7 +575,7 @@ const Game = () => {
                         Daily Mission
                       </span>
                       <p className="text-[10px] md:text-sm text-white/40 font-black tracking-widest uppercase">
-                        3 rounds · one timer · one try a day
+                        2 rounds · one timer · one try a day
                       </p>
                     </button>
 
