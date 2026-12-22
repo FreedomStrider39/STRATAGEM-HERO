@@ -4,7 +4,6 @@
 // "_Stratagem_Icon_Background.svg" files.
 
 import orbitalConfettiSvg from "../assets/icons/orbital/orbital_confetti.png";
-import orbitalPrecisionStrikeSvg from "../assets/icons/orbital/orbital_precision_strike.svg";
 import orbitalGatlingBarrageSvg from "../assets/icons/orbital/orbital_gatling_barrage.svg";
 import orbitalGasStrikeSvg from "../assets/icons/orbital/orbital_gas_strike.svg";
 import orbital120mmHeBarrageSvg from "../assets/icons/orbital/orbital_120mm_he_barrage.svg";
@@ -16,7 +15,8 @@ import orbitalWalkingBarrageSvg from "../assets/icons/orbital/orbital_walking_ba
 import orbitalLaserSvg from "../assets/icons/orbital/orbital_laser.svg";
 import orbitalNapalmBarrageSvg from "../assets/icons/orbital/orbital_napalm_barrage.svg";
 import orbitalRailcannonStrikeSvg from "../assets/icons/orbital/orbital_railcannon_strike.svg";
-import eagleFlyBySvg from "../assets/icons/eagle/strafing.svg";
+import orbitalPrecisionStrikeSvg from "../assets/icons/orbital/orbital_precision_strike.svg";
+import eagleFlybySvg from "../assets/icons/eagle/strafing.svg";
 import eagleStrafingRunSvg from "../assets/icons/eagle/eagle_strafing_run.svg";
 import eagleAirstrikeSvg from "../assets/icons/eagle/eagle_airstrike.svg";
 import eagleClusterBombSvg from "../assets/icons/eagle/eagle_cluster_bomb.svg";
@@ -137,7 +137,6 @@ export interface Stratagem {
 export const STRATAGEMS: Stratagem[] = [
   // --- ORBITAL ---
   { name: "Orbital Confetti", sequence: ["R", "D", "D", "U", "U", "D", "D", "U", "U"], category: "Orbital", iconUrl: orbitalConfettiSvg },
-  { name: "Orbital Precision Strike", sequence: ["R", "R", "U"], category: "Orbital", iconUrl: orbitalPrecisionStrikeSvg },
   { name: "Orbital Gatling Barrage", sequence: ["R", "D", "L", "U", "U"], category: "Orbital", iconUrl: orbitalGatlingBarrageSvg },
   { name: "Orbital Gas Strike", sequence: ["R", "R", "D", "R"], category: "Orbital", iconUrl: orbitalGasStrikeSvg },
   { name: "Orbital 120mm HE Barrage", sequence: ["R", "R", "D", "L", "R", "D"], category: "Orbital", iconUrl: orbital120mmHeBarrageSvg },
@@ -149,9 +148,10 @@ export const STRATAGEMS: Stratagem[] = [
   { name: "Orbital Laser", sequence: ["R", "D", "U", "R", "D"], category: "Orbital", iconUrl: orbitalLaserSvg },
   { name: "Orbital Napalm Barrage", sequence: ["R", "R", "D", "L", "R", "U"], category: "Orbital", iconUrl: orbitalNapalmBarrageSvg },
   { name: "Orbital Railcannon Strike", sequence: ["R", "U", "D", "D", "R"], category: "Orbital", iconUrl: orbitalRailcannonStrikeSvg },
+  { name: "Orbital Precision Strike", sequence: ["R", "R", "U"], category: "Orbital", iconUrl: orbitalPrecisionStrikeSvg },
 
   // --- EAGLE ---
-  { name: "Eagle Fly By", sequence: ["U", "D", "D", "U", "U", "D", "D", "U", "U"], category: "Eagle", iconUrl: eagleFlyBySvg },
+  { name: "Eagle Fly By", sequence: ["U", "D", "D", "U", "U", "D", "D", "U", "U"], category: "Eagle", iconUrl: eagleFlybySvg },
   { name: "Eagle Strafing Run", sequence: ["U", "R", "R"], category: "Eagle", iconUrl: eagleStrafingRunSvg },
   { name: "Eagle Airstrike", sequence: ["U", "R", "D", "R"], category: "Eagle", iconUrl: eagleAirstrikeSvg },
   { name: "Eagle Cluster Bomb", sequence: ["U", "R", "D", "D", "R"], category: "Eagle", iconUrl: eagleClusterBombSvg },

@@ -1,0 +1,10 @@
+<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2">
+  <desc>Traced by Dogo314</desc>
+  <g transform="translate(-276 -306)">
+    <path style="fill:none" d="M276 306h256v256H276z"/>
+      <path style="fill:#190301" transform="translate(0 306)" d="M276 0h256v256H276z"/>
+      <path d="M439 490H327l-15-27 85-36 36-85 27 15v112l29 29 7 28-28-7zm-79-100 16-48 12 12v64h-64l-12-12z" style="fill:#dc6455"/>
+      <path d="M2915 539h10l43.175 43.175-2.5 7.5-7.5 2.5L2915 549zm58.409 27.476L2946 539h12l18.425 18.425zm55.372-.695L3002 539h12l18.053 19.056zm-86.305 31.628-9.051 3.016L2915 582v-12zm-.695 55.372-7.725 3.272L2915 638v-12z" style="fill:#ffe" transform="translate(-2612 -206)"/>
+      <path d="M276 15V0h256v15zM518 .82H290v13.36h228z" style="fill:#dc6455" transform="matrix(1 0 0 17.06667 0 306)"/>
+  </g>
+</svg>
