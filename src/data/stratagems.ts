@@ -104,6 +104,7 @@ import callInSuperDestroyerSvg from "../assets/icons/mission/call_in_super_destr
 import reinforceSvg from "../assets/icons/mission/reinforce.svg";
 import resupplySvg from "../assets/icons/mission/resupply.svg";
 import sosBeaconSvg from "../assets/icons/mission/sos_beacon.svg";
+import buzzardRearmSvg from "../assets/icons/mission/buzzard_rearm.svg";
 import seismicProbeSvg from "../assets/icons/mission/seismic_probe.svg";
 import seafArtillerySvg from "../assets/icons/mission/seaf_artillery.svg";
 import hellbombSvg from "../assets/icons/mission/hellbomb.svg";
@@ -251,6 +252,7 @@ export const STRATAGEMS: Stratagem[] = [
   { name: "Reinforce", sequence: ["U", "D", "R", "L", "U"], category: "Mission", iconUrl: reinforceSvg },
   { name: "Resupply", sequence: ["D", "D", "U", "R"], category: "Mission", iconUrl: resupplySvg },
   { name: "SoS Beacon", sequence: ["U", "D", "R", "U"], category: "Mission", iconUrl: sosBeaconSvg },
+  { name: "Buzzard Rearm", sequence: ["U", "L", "D", "R", "U", "U"], category: "Mission", iconUrl: buzzardRearmSvg },
   { name: "Seismic Probe", sequence: ["U", "U", "L", "R", "D", "D"], category: "Mission", iconUrl: seismicProbeSvg },
   { name: "SEAF Artillery", sequence: ["R", "U", "U", "D"], category: "Mission", iconUrl: seafArtillerySvg },
   { name: "NUX-223 Hellbomb", sequence: ["D", "U", "L", "D", "U", "R", "D", "U"], category: "Mission", iconUrl: hellbombSvg },
