@@ -100,19 +100,19 @@ import hmgEmplacementSvg from "../assets/icons/defensive/hmg_emplacement.svg";
 import grenadierBattlementSvg from "../assets/icons/defensive/grenadier_battlement.svg";
 import gasMinesSvg from "../assets/icons/defensive/gas_mines.svg";
 import antiTankEmplacementSvg from "../assets/icons/defensive/anti_tank_emplacement.svg";
+import buzzardRearmSvg from "../assets/icons/mission/buzzard_rearm.svg";
 import callInSuperDestroyerSvg from "../assets/icons/mission/call_in_super_destroyer.svg";
 import reinforceSvg from "../assets/icons/mission/reinforce.svg";
 import resupplySvg from "../assets/icons/mission/resupply.svg";
 import sosBeaconSvg from "../assets/icons/mission/sos_beacon.svg";
-import buzzardRearmSvg from "../assets/icons/mission/buzzard_rearm.svg";
+import cargoContainerSvg from "../assets/icons/mission/cargo_container.svg";
+import uploadDataSvg from "../assets/icons/mission/upload_data.svg";
+import tacticalVideoCameraSvg from "../assets/icons/mission/tactical_video_camera.svg";
+import drillSvg from "../assets/icons/mission/drill.svg";
+import superEarthFlagSvg from "../assets/icons/mission/super_earth_flag.svg";
+import hellbombSvg from "../assets/icons/mission/hellbomb.svg";
 import seismicProbeSvg from "../assets/icons/mission/seismic_probe.svg";
 import seafArtillerySvg from "../assets/icons/mission/seaf_artillery.svg";
-import hellbombSvg from "../assets/icons/mission/hellbomb.svg";
-import superEarthFlagSvg from "../assets/icons/mission/super_earth_flag.svg";
-import uploadDataSvg from "../assets/icons/mission/upload_data.svg";
-import drillSvg from "../assets/icons/mission/drill.svg";
-import tacticalVideoCameraSvg from "../assets/icons/mission/tactical_video_camera.svg";
-import cargoContainerSvg from "../assets/icons/mission/cargo_container.svg";
 import darkFluidVesselSvg from "../assets/icons/mission/dark_fluid_vessel.svg";
 import orbitalIlluminationFlareSvg from "../assets/icons/mission/orbital_illumination_flare.svg";
 
@@ -248,25 +248,25 @@ export const STRATAGEMS: Stratagem[] = [
   { name: "E/AT-12 Anti-Tank Emplacement", sequence: ["D", "U", "L", "R", "R", "R"], category: "Emplacement", iconUrl: antiTankEmplacementSvg },
 
   // --- MISSION ---
+  { name: "Buzzard Rearm", sequence: ["U", "L", "D", "R", "U", "U"], category: "Mission", iconUrl: buzzardRearmSvg },
   { name: "Call In Super Destroyer", sequence: ["U", "U", "D", "D", "L", "R", "L", "R"], category: "Mission", iconUrl: callInSuperDestroyerSvg },
   { name: "Reinforce", sequence: ["U", "D", "R", "L", "U"], category: "Mission", iconUrl: reinforceSvg },
   { name: "Resupply", sequence: ["D", "D", "U", "R"], category: "Mission", iconUrl: resupplySvg },
   { name: "SoS Beacon", sequence: ["U", "D", "R", "U"], category: "Mission", iconUrl: sosBeaconSvg },
-  { name: "Buzzard Rearm", sequence: ["U", "L", "D", "R", "U", "U"], category: "Mission", iconUrl: buzzardRearmSvg },
+  { name: "Cargo Container", sequence: ["U", "U", "D", "D", "R", "D"], category: "Mission", iconUrl: cargoContainerSvg },
+  { name: "Upload Data", sequence: ["L", "R", "U", "U", "U"], category: "Mission", iconUrl: uploadDataSvg },
+  { name: "Tactical Video Camera", sequence: ["R", "D", "D", "U", "L", "L", "U"], category: "Mission", iconUrl: tacticalVideoCameraSvg },
+  { name: "Tectonic Drill", sequence: ["U", "D", "U", "D", "U", "D"], category: "Mission", iconUrl: drillSvg },
+  { name: "Super Earth Flag", sequence: ["D", "U", "D", "U"], category: "Mission", iconUrl: superEarthFlagSvg },
+  { name: "NUX-223 Hellbomb", sequence: ["D", "U", "L", "D", "U", "R", "D", "U"], category: "Mission", iconUrl: hellbombSvg },
   { name: "Seismic Probe", sequence: ["U", "U", "L", "R", "D", "D"], category: "Mission", iconUrl: seismicProbeSvg },
   { name: "SEAF Artillery", sequence: ["R", "U", "U", "D"], category: "Mission", iconUrl: seafArtillerySvg },
-  { name: "NUX-223 Hellbomb", sequence: ["D", "U", "L", "D", "U", "R", "D", "U"], category: "Mission", iconUrl: hellbombSvg },
-  { name: "Super Earth Flag", sequence: ["D", "U", "D", "U"], category: "Mission", iconUrl: superEarthFlagSvg },
-  { name: "Upload Data", sequence: ["L", "R", "U", "U", "U"], category: "Mission", iconUrl: uploadDataSvg },
-  { name: "Tectonic Drill", sequence: ["U", "D", "U", "D", "U", "D"], category: "Mission", iconUrl: drillSvg },
-  { name: "Tactical Video Camera", sequence: ["R", "D", "D", "U", "L", "L", "U"], category: "Mission", iconUrl: tacticalVideoCameraSvg },
-  { name: "Cargo Container", sequence: ["U", "U", "D", "D", "R", "D"], category: "Mission", iconUrl: cargoContainerSvg },
+  { name: "Activate E-711 Extraction Drill", sequence: ["D", "D", "L", "L", "D", "D"], category: "Mission", iconUrl: drillSvg },
   { name: "Prospecting Drill", sequence: ["D", "D", "L", "R", "D", "D"], category: "Mission", iconUrl: drillSvg },
   { name: "Portable Comms Relay", sequence: ["U", "U", "D", "D", "L", "L", "D"], category: "Mission", iconUrl: cargoContainerSvg },
   { name: "Hive Breaker Drill", sequence: ["L", "U", "D", "R", "D", "D"], category: "Mission", iconUrl: drillSvg },
   { name: "Dark Fluid Vessel", sequence: ["U", "L", "R", "D", "U", "U"], category: "Mission", iconUrl: darkFluidVesselSvg },
   { name: "Aquifer Drill", sequence: ["L", "L", "L", "U", "D", "R", "D", "D"], category: "Mission", iconUrl: drillSvg },
-  { name: "Activate E-711 Extraction Drill", sequence: ["D", "D", "L", "L", "D", "D"], category: "Mission", iconUrl: drillSvg },
   { name: "Orbital Illumination Flare", sequence: ["R", "R", "L", "L"], category: "Mission", iconUrl: orbitalIlluminationFlareSvg },
   { name: "Reinforcement Pods", sequence: ["L", "R", "U", "U", "U"], category: "Mission", iconUrl: uploadDataSvg },
   { name: "SSSD Delivery", sequence: ["D", "D", "D", "U", "U"], category: "Mission", iconUrl: uploadDataSvg },
